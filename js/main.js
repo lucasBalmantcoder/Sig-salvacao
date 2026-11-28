@@ -16,6 +16,7 @@ import {
     salvarLocalStorage,
     salvarArquivoAjustes,
     exportarGeoJsonAjustado,
+    importarDadosArquivo,
     restaurarSelecionadas,
     restaurarQuarteiraoSelecionado,
     restaurarTodas,
@@ -162,17 +163,11 @@ $("inputImportar").addEventListener("change", (e) => {
     reader.onload = (evt) => {
         try {
             const json = JSON.parse(evt.target.result);
-            if (json && (json.ajustes || json.grupos)) {
-                salvarSnapshotHistorico();
-                aplicarSnapshot(json);
-                marcarSalvo(false);
-                salvarLocalStorage();
-                st("Edições importadas com sucesso.");
-            } else {
-                alert("Arquivo JSON inválido para edições.");
+            if (!importarDadosArquivo(json, file.name)) {
+                alert("Arquivo inválido. Selecione um JSON de ajustes ou GeoJSON (FeatureCollection) válido.");
             }
         } catch (err) {
-            alert("Erro ao ler JSON: " + err.message);
+            alert("Erro ao ler arquivo: " + err.message);
         }
     };
     reader.readAsText(file);

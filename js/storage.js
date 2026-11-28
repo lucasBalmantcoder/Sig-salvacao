@@ -1,4 +1,12 @@
-import { $, APP_VERSION, CHAVE_LS } from "./config.js";
+import {
+    $,
+    APP_VERSION,
+    CHAVE_LS,
+    PADRAO_LARGURA_M,
+    PADRAO_PROFUNDIDADE_M,
+    PADRAO_ESPACAMENTO_M,
+    PADRAO_INTERVALO_FILEIRAS_M,
+} from "./config.js";
 import { E, S, st } from "./state.js";
 import { centroide } from "./geometry.js";
 import { desenharNumeracaoCasas } from "./numbering.js";
@@ -186,26 +194,163 @@ export function restaurarTodas() {
 
 // ============ Persistência ============
 const LOCAL_STORAGE_KEY = "sig_salvacao_casas_ajustadas_v1";
+const LAST_IMPORT_NAME_KEY = "sig_salvacao_ultimo_importado_v1";
+const IDB_NAME = "sig_salvacao_db";
+const IDB_STORE = "ajustes_store";
+
+function abrirIDB() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error("IndexedDB indisponível"));
+        const req = window.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function idbSet(key, value) {
+    try {
+        const db = await abrirIDB();
+        return await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readwrite");
+            tx.objectStore(IDB_STORE).put(value, key);
+            tx.oncomplete = () => { db.close(); resolve(true); };
+            tx.onerror = () => { db.close(); reject(tx.error); };
+        });
+    } catch (e) {
+        return false;
+    }
+}
+
+async function idbGet(key) {
+    try {
+        const db = await abrirIDB();
+        return await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readonly");
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => { db.close(); resolve(req.result || null); };
+            req.onerror = () => { db.close(); reject(req.error); };
+        });
+    } catch (e) {
+        return null;
+    }
+}
+
+function aneisIguais(a, b, tol = 1e-6) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+        if (Math.abs(a[i][0] - b[i][0]) > tol || Math.abs(a[i][1] - b[i][1]) > tol) return false;
+    }
+    return true;
+}
+
+export function converterGeoJsonParaSnapshot(geojson) {
+    if (!geojson || geojson.type !== "FeatureCollection" || !Array.isArray(geojson.features)) {
+        return null;
+    }
+    const ajustes = {};
+    const gruposMap = new Map();
+
+    for (const feat of geojson.features) {
+        const p = feat && feat.properties;
+        const g = feat && feat.geometry;
+        if (!p || !p.id || !g || g.type !== "Polygon" || !Array.isArray(g.coordinates) || !Array.isArray(g.coordinates[0])) {
+            continue;
+        }
+        const id = p.id;
+        const orig = S.mapaCasasPorId.get(id);
+        if (!orig) continue;
+
+        const coords = g.coordinates[0].map((pt) => [Number(pt[0].toFixed(7)), Number(pt[1].toFixed(7))]);
+        const rotDeg = Number(p.rot_deg || 0);
+        const grupoId = p.grupo_id || null;
+
+        if (grupoId) {
+            if (!gruposMap.has(grupoId)) gruposMap.set(grupoId, []);
+            gruposMap.get(grupoId).push(id);
+        }
+
+        const mudouPos = !aneisIguais(coords, orig.properties._anelUniBase);
+        if (mudouPos || rotDeg !== 0 || grupoId) {
+            const cLL = centroide(coords);
+            ajustes[id] = {
+                lng: Number(cLL[0].toFixed(7)),
+                lat: Number(cLL[1].toFixed(7)),
+                rot_deg: rotDeg,
+                grupo_id: grupoId,
+                coords,
+            };
+        }
+    }
+
+    const grupos = [];
+    for (const [gid, casasIds] of gruposMap.entries()) {
+        if (casasIds.length >= 2) {
+            grupos.push({
+                id: gid,
+                tipo: String(gid).startsWith("quarteirao-") ? "quarteirao" : "grupo",
+                casas: casasIds,
+            });
+        }
+    }
+
+    return { ajustes, grupos };
+}
+
+export function importarDadosArquivo(json, nomeArquivo = "") {
+    let snapshot = null;
+    if (json && json.type === "FeatureCollection" && Array.isArray(json.features)) {
+        snapshot = converterGeoJsonParaSnapshot(json);
+    } else if (json && (json.ajustes || json.grupos)) {
+        snapshot = {
+            ajustes: json.ajustes || {},
+            grupos: json.grupos || [],
+        };
+    }
+
+    if (!snapshot) return false;
+
+    salvarSnapshotHistorico();
+    aplicarSnapshot(snapshot);
+    marcarSalvo(false);
+    if (nomeArquivo) {
+        try {
+            localStorage.setItem(LAST_IMPORT_NAME_KEY, nomeArquivo);
+        } catch (e) {}
+    }
+    salvarLocalStorage();
+    const qtd = Object.keys(snapshot.ajustes || {}).length;
+    st(`Arquivo <b>${nomeArquivo || "importado"}</b> carregado e salvo na memória (${qtd} casas ajustadas).`);
+    return true;
+}
 
 export function salvarLocalStorage() {
+    const payload = {
+        versao: 1,
+        data_modificacao: new Date().toISOString(),
+        descricao: "Ajustes manuais de posição e rotação das casas (Residencial Salvação, Santarém/PA)",
+        parametros_padronizacao: {
+            largura_m: PADRAO_LARGURA_M,
+            profundidade_m: PADRAO_PROFUNDIDADE_M,
+            espacamento_lotes_m: PADRAO_ESPACAMENTO_M,
+            intervalo_fileiras_m: PADRAO_INTERVALO_FILEIRAS_M,
+        },
+        total_ajustadas: Object.keys(E.ajustes).length,
+        grupos: E.grupos,
+        ajustes: E.ajustes,
+    };
+    idbSet(LOCAL_STORAGE_KEY, payload);
     try {
-        const payload = {
-            versao: 1,
-            data_modificacao: new Date().toISOString(),
-            descricao: "Ajustes manuais de posição e rotação das casas (Residencial Salvação, Santarém/PA)",
-            parametros_padronizacao: {
-                largura_m: PADRAO_LARGURA_M,
-                profundidade_m: PADRAO_PROFUNDIDADE_M,
-                espacamento_lotes_m: PADRAO_ESPACAMENTO_M,
-                intervalo_fileiras_m: PADRAO_INTERVALO_FILEIRAS_M,
-            },
-            total_ajustadas: Object.keys(E.ajustes).length,
-            grupos: E.grupos,
-            ajustes: E.ajustes,
-        };
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {
-        console.warn("Erro ao salvar no localStorage:", e);
+        // Se exceder o limite de 5 MB do localStorage, remove entrada antiga para evitar conflito com IndexedDB
+        try { localStorage.removeItem(LOCAL_STORAGE_KEY); } catch (_) {}
+        console.warn("localStorage cheio; ajustes mantidos via IndexedDB.");
     }
 }
 
@@ -321,13 +466,20 @@ export function exportarGeoJsonAjustado() {
     st("GeoJSON exportado como <b>casas_salvacao_ajustado.geojson</b> com atributos do IBGE preservados.");
 }
 
-export function carregarAjustesIniciais() {
+export async function carregarAjustesIniciais() {
     let localData = null;
     try {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (raw) localData = JSON.parse(raw);
     } catch (e) {
         console.warn("Erro no localStorage:", e);
+    }
+
+    const idbData = await idbGet(LOCAL_STORAGE_KEY);
+    if (idbData) {
+        const tIdb = new Date(idbData.data_modificacao || 0).getTime();
+        const tLoc = localData ? new Date(localData.data_modificacao || 0).getTime() : -1;
+        if (tIdb >= tLoc) localData = idbData;
     }
 
     fetch("dados/casas_ajustadas.json")
@@ -339,12 +491,17 @@ export function carregarAjustesIniciais() {
                 const tServ = new Date(servidorData.data_modificacao || 0).getTime();
                 escolhido = tLocal >= tServ ? localData : servidorData;
             } else if (localData) {
-                chosen: escolhido = localData;
+                escolhido = localData;
             }
 
             if (escolhido && (Object.keys(escolhido.ajustes || {}).length > 0 || (escolhido.grupos || []).length > 0)) {
                 aplicarSnapshot(escolhido);
-                st(`Padrão ajustado carregado: <b>${Object.keys(escolhido.ajustes || {}).length}</b> casas com ajustes.`);
+                let nomeImp = "";
+                try {
+                    nomeImp = localStorage.getItem(LAST_IMPORT_NAME_KEY) || "";
+                } catch (e) {}
+                const infoOrigem = nomeImp ? ` (último importado: <b>${nomeImp}</b>)` : "";
+                st(`Padrão ajustado carregado: <b>${Object.keys(escolhido.ajustes || {}).length}</b> casas com ajustes${infoOrigem}.`);
             }
         })
         .catch(() => {

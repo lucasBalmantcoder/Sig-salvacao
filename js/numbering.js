@@ -1,4 +1,4 @@
-import { $, CHAVE_LS_NUM } from "./config.js";
+import { $, APP_VERSION, CHAVE_LS_NUM } from "./config.js";
 import { E, S, st } from "./state.js";
 import { centroide } from "./geometry.js";
 
