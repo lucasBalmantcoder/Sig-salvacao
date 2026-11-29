@@ -1,6 +1,7 @@
 import { $, APP_VERSION } from "./config.js";
 import { E, S, st } from "./state.js";
 import { initModalMoradores } from "./health-mock.js";
+import { initCsvImporter } from "./csv-importer.js";
 import { ocultarNumeracaoCanvas, desenharNumeracaoCasas } from "./numbering.js";
 import {
     iniciarAgrupamentoQuarteirao,
@@ -33,6 +34,7 @@ import {
     desenharLista,
     carregar,
     initBusca,
+    aplicarFonteDados,
 } from "./map-view.js";
 import {
     agrupar,
@@ -65,6 +67,7 @@ $("btnTema").addEventListener("click", () => {
 
 initMap();
 initModalMoradores();
+initCsvImporter();
 initBusca();
 initEditorEvents();
 
@@ -90,6 +93,7 @@ S.map.on("zoomend moveend viewreset resize", () => {
 });
 
 segmento("segBase", trocarBase);
+segmento("segFonteDados", (v) => aplicarFonteDados(v));
 segmento("segCor", (v) => {
     E.criterio = v;
     pintar();

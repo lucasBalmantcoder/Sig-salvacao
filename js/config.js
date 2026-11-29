@@ -1,6 +1,6 @@
 export const $ = (id) => document.getElementById(id);
 
-export const APP_VERSION = "1.3.4";
+export const APP_VERSION = "1.4.0";
 
 // Parâmetros Configuráveis de Padronização (em metros)
 export const PADRAO_LARGURA_M = 8.0;

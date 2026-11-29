@@ -5,6 +5,17 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] - 2026-11-28
+
+### Adicionado
+- **Importação de dados reais via `.csv` (e-SUS APS):** novo módulo `js/csv-importer.js` com detecção automática de codificação (`UTF-8` / `Windows-1252`), leitura de metadados (`Lista temática` / `Grupo de condições prioritários`), casamento de endereços por rua/número/CEP e geração de fichas reais de acompanhamento por morador.
+- **Filtros dinâmicos fora dos 14 originais:** condições importadas via CSV que não fazem parte dos 14 filtros originais (ex.: Diabetes) criam automaticamente um novo filtro na barra lateral com adendo explicativo.
+- **Arrastar e soltar (Drag-and-Drop):** suporte para arrastar um ou vários arquivos `.csv` (e `.json`/`.geojson`) diretamente para a janela da aplicação.
+- **Separação entre Dados Reais e Modo Demonstração:** seletor dedicado (`🏥 Dados Reais` / `🧪 Demonstração`) mantendo caches independentes e iniciando limpo em Dados Reais.
+
+### Corrigido
+- **Isolamento de arrays entre modos Real e Demonstração:** corrigido compartilhamento de referência de array em `aplicarFonteDados()` que contaminava `_indicadoresReal` com indicadores sintéticos e gerava casas sem moradores (`Ver moradores (0)`).
+
 ## [1.3.3] - 2026-10-22
 
 ### Corrigido

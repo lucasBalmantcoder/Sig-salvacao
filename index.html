@@ -59,7 +59,7 @@
                         >
                             <h1>SIG Salvação</h1>
                             <span class="versao-app" id="appVersao"
-                                >v1.3.4</span
+                                >v1.4.0</span
                             >
                         </div>
                         <p>
@@ -479,16 +479,51 @@
                         <!-- NOVA SEÇÃO: INDICADORES DE SAÚDE -->
                         <div class="secao-filtros" style="margin-top: 30px">
                             <p
+                                id="tituloIndicadores"
                                 style="
                                     font-size: 11px;
                                     font-weight: bold;
                                     color: var(--ink-3);
                                     text-transform: uppercase;
-                                    margin-bottom: 10px;
+                                    margin-bottom: 8px;
                                 "
                             >
-                                Indicadores de Saúde (Protótipo)
+                                Indicadores de Saúde (Dados Reais — CSV)
                             </p>
+                            <div
+                                class="seg"
+                                id="segFonteDados"
+                                role="group"
+                                aria-label="Fonte dos dados de saúde"
+                                style="margin-bottom: 10px"
+                            >
+                                <button data-v="real" aria-pressed="true">
+                                    🏥 Dados Reais
+                                </button>
+                                <button data-v="demo" aria-pressed="false">
+                                    🧪 Demonstração
+                                </button>
+                            </div>
+                            <div class="caixa-importar-csv">
+                                <button
+                                    type="button"
+                                    class="btn btn-csv-upload"
+                                    id="btnImportarCsv"
+                                    title="Selecione ou arraste arquivos .csv do e-SUS APS para atualizar o mapa com dados reais"
+                                >
+                                    📄 Importar CSV(s) de Pacientes
+                                </button>
+                                <input
+                                    type="file"
+                                    id="inputImportarCsv"
+                                    accept=".csv,text/csv"
+                                    multiple
+                                    style="display: none"
+                                />
+                                <span class="dica-drop-csv">
+                                    Dica: você também pode <b>arrastar</b> os arquivos <code>.csv</code> para dentro da janela.
+                                </span>
+                            </div>
 
                             <div
                                 style="
@@ -675,6 +710,12 @@
                                 >
                                     🛡️ HPV / saúde sexual e reprodutiva
                                 </button>
+
+                                <div
+                                    id="filtrosDinamicosCsv"
+                                    class="filtros-dinamicos-csv"
+                                    style="display: none"
+                                ></div>
 
                                 <hr
                                     style="
@@ -871,6 +912,14 @@
                     </button>
                 </div>
                 <div class="modal-corpo" id="modalCorpo"></div>
+            </div>
+        </div>
+
+        <div id="dropOverlayCsv" class="drop-overlay-csv" style="display: none">
+            <div class="drop-overlay-caixa">
+                <div style="font-size: 32px">📂</div>
+                <b>Solte os arquivos .csv aqui</b>
+                <span>Os endereços e filtros de saúde serão atualizados automaticamente no mapa.</span>
             </div>
         </div>
 

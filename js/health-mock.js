@@ -245,7 +245,7 @@ function nascimentoPorIdade(rng, idadeAnos) {
     );
     return d;
 }
-function idadeEmAnos(nascimento) {
+export function idadeEmAnos(nascimento) {
     return (
         (Date.now() - nascimento.getTime()) /
         (365.25 * 24 * 3600 * 1000)
@@ -599,7 +599,7 @@ const FICHAS_INDICADOR = {
     },
 };
 
-function classificarFicha(pontos) {
+export function classificarFicha(pontos) {
     if (pontos > 75)
         return { texto: "Ótimo", classe: "selo-otimo" };
     if (pontos > 50)
@@ -795,13 +795,14 @@ function htmlMorador(m) {
   </div>`;
 }
 
-export function abrirMoradores(f) {
+export function abrirMoradores(f, isDadosReais = false) {
     const p = f.properties;
     if (!p._moradoresCache) return;
     $("modalTitulo").textContent =
         `${p.rua}${p.numero ? ", " + p.numero : ""}`;
+    const origemTxt = isDadosReais ? "dados reais importados via CSV" : "dados fictícios de protótipo";
     $("modalSub").textContent =
-        `${p._moradoresCache.length} morador(es) cadastrado(s) pelo ACS · ${p._qn} · dados fictícios de protótipo`;
+        `${p._moradoresCache.length} morador(es) · ${p._qn} · ${origemTxt}`;
     $("modalCorpo").innerHTML = p._moradoresCache
         .map(htmlMorador)
         .join("");

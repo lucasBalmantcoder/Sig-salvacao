@@ -135,13 +135,10 @@ export function montar(gj) {
         (f) => f.properties.tipo !== "domicilio",
     );
     for (const f of E.casas) {
-        const moradores = gerarMoradores(f);
-        f.properties.indicadores_mock = gerarIndicadoresMock(
-            f,
-            moradores,
-        );
-        atribuirFichas(f, moradores);
-        f.properties._moradoresCache = moradores;
+        f.properties._indicadoresReal = [];
+        f.properties._moradoresReal = [];
+        f.properties.indicadores_mock = [];
+        f.properties._moradoresCache = [];
     }
 
     // agrupa por quadra
@@ -212,12 +209,84 @@ export function montar(gj) {
     desenharLista();
     desenharLegenda();
     desenhar();
+    aplicarFonteDados(E.fonteDados, true);
     S.map.fitBounds(S.cCasas.getBounds(), { padding: [26, 26] });
     $("carregando").remove();
     st(
-        `<b>${E.casas.length.toLocaleString("pt-BR")}</b> casas desenhadas em <b>${E.quadras.length}</b> quarteirões e ${setFaces.size} faces — nenhum domicílio ficou de fora.`,
+        `<b>${E.casas.length.toLocaleString("pt-BR")}</b> casas desenhadas em <b>${E.quadras.length}</b> quarteirões e ${setFaces.size} faces — ${E.fonteDados === "real" ? "modo <b>Dados Reais</b> (importe arquivos .csv)." : "modo <b>Demonstração</b> (dados fictícios)."}`,
     );
     carregarAjustesIniciais();
+}
+
+export function aplicarFonteDados(modo, silencioso = false) {
+    const isReal = modo !== "demo";
+    E.fonteDados = isReal ? "real" : "demo";
+    E.dadosReaisAtivos = isReal;
+    try {
+        localStorage.setItem("sig_salvacao_fonte_dados", E.fonteDados);
+    } catch (_) {}
+
+    const seg = $("segFonteDados");
+    if (seg) {
+        [...seg.children].forEach((b) =>
+            b.setAttribute("aria-pressed", String(b.dataset.v === E.fonteDados)),
+        );
+    }
+
+    const tit = $("tituloIndicadores");
+    if (tit) {
+        tit.textContent = isReal
+            ? "Indicadores de Saúde (Dados Reais — CSV)"
+            : "Indicadores de Saúde (Demonstração — Fictício)";
+    }
+
+    const dynCont = $("filtrosDinamicosCsv");
+    if (dynCont) {
+        dynCont.style.display = isReal && E.filtrosDinamicos.length ? "flex" : "none";
+    }
+
+    if (isReal) {
+        for (const f of E.casas) {
+            f.properties.indicadores_mock = f.properties._indicadoresReal || [];
+            f.properties._moradoresCache = f.properties._moradoresReal || [];
+        }
+    } else {
+        for (const f of E.casas) {
+            if (!f.properties._moradoresDemo) {
+                const moradores = gerarMoradores(f);
+                f.properties._indicadoresDemo = gerarIndicadoresMock(f, moradores);
+                f.properties.indicadores_mock = f.properties._indicadoresDemo;
+                atribuirFichas(f, moradores);
+                f.properties._moradoresDemo = moradores;
+            } else {
+                f.properties.indicadores_mock = f.properties._indicadoresDemo;
+            }
+            f.properties._moradoresCache = f.properties._moradoresDemo;
+        }
+        if (E.indicador && String(E.indicador.nome).startsWith("csv_")) {
+            E.indicador = null;
+            marcarBotaoIndicador(null);
+        }
+    }
+
+    if (S.cCasas) {
+        S.cCasas.eachLayer((l) => {
+            l.setPopupContent(popupCasa(l.feature.properties));
+        });
+        pintar();
+    }
+
+    if (!silencioso) {
+        if (E.indicador) {
+            window.aplicarIndicador(E.indicador.nome, E.indicador.cor);
+        } else {
+            st(
+                isReal
+                    ? `<b>Modo Dados Reais ativo:</b> ${E.arquivosCsvImportados.length ? `${E.arquivosCsvImportados.length} CSV(s) carregado(s).` : "nenhum dado sintético exibido; importe arquivos .csv."}`
+                    : "<b>Modo Demonstração ativo:</b> exibindo moradores e indicadores fictícios de protótipo.",
+            );
+        }
+    }
 }
 
 /* ============ Cores por critério ============ */
@@ -289,6 +358,13 @@ export function marcarBotaoIndicador(nome) {
         );
 }
 
+function obterInfoIndicador(nome) {
+    if (NOMES_INDICADORES[nome]) return { nome: NOMES_INDICADORES[nome], extra: "" };
+    const din = (E.filtrosDinamicos || []).find((f) => f.id === nome);
+    if (din) return { nome: din.nome, extra: ` · ${din.adendo}` };
+    return { nome, extra: "" };
+}
+
 // Chamada pelos botões do menu (onclick no HTML) — por isso é exposta em window
 window.aplicarIndicador = function (nome, cor) {
     if (!S.cCasas) return; // mapa ainda não carregou
@@ -310,10 +386,12 @@ window.aplicarIndicador = function (nome, cor) {
             l.bringToFront();
     });
     const n = E.casas.filter((f) =>
-        f.properties.indicadores_mock.includes(nome),
+        (f.properties.indicadores_mock || []).includes(nome),
     ).length;
+    const info = obterInfoIndicador(nome);
+    const origemTxt = E.dadosReaisAtivos ? "dados reais (CSV)" : "dados fictícios de protótipo";
     st(
-        `<b>${NOMES_INDICADORES[nome]}</b> — <b>${n}</b> casas com este indicador (dados fictícios de protótipo).`,
+        `<b>${info.nome}</b> — <b>${n}</b> casas com este indicador (${origemTxt}${info.extra}).`,
     );
 };
 
@@ -593,7 +671,7 @@ export function popupCasa(p) {
       <dt>Quadra IBGE</dt><dd>${p.quadra}</dd>
       <dt>Coordenada</dt><dd>${p.lat_original.toFixed(6)}, ${p.lng_original.toFixed(6)}</dd>
     </dl>
-    ${(p.indicadores_mock || []).length ? `<div class="sub" style="margin-top:var(--space-3);margin-bottom:0">Indicadores (fictício): ${p.indicadores_mock.map((i) => NOMES_INDICADORES[i]).join(", ")}</div>` : ""}
+    ${(p.indicadores_mock || []).length ? `<div class="sub" style="margin-top:var(--space-3);margin-bottom:0">${E.dadosReaisAtivos ? "Indicadores (CSV)" : "Indicadores (fictício)"}: ${p.indicadores_mock.map((i) => obterInfoIndicador(i).nome).join(", ")}</div>` : ""}
     <span class="tag">${
         E.posicao === "uniforme"
             ? "Desenho em lotes iguais ao longo da face"
