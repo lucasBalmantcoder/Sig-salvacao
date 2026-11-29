@@ -5,6 +5,17 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.2] - 2026-11-29
+
+### Adicionado
+- **Paleta padrão verde translúcida:** adicionada a opção `Verde` em `Cor das casas` (`#segCor`), definida como cor padrão para todas as casas com transparência para facilitar a visualização sobre o mapa.
+- **Barra lateral recolhível:** adicionado o botão flutuante `#btnTogglePainel` (`Recolher painel` / `Expandir painel`) para recolher e expandir a barra lateral de configurações, permitindo visualizar o mapa em tela cheia.
+
+## [1.4.1] - 2026-11-28
+
+### Adicionado
+- **Limitação de área do mapa ao Residencial Salvação:** configurados `setMaxBounds` (com margem de 8% ao redor dos lotes e `maxBoundsViscosity: 1.0`) e `minZoom` dinâmico em `js/map-view.js`, impedindo que a navegação saia dos limites do bairro.
+
 ## [1.4.0] - 2026-11-28
 
 ### Adicionado

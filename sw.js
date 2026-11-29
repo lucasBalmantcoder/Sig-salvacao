@@ -1,4 +1,4 @@
-const CACHE_NAME = "sig-salvacao-v1.4.0";
+const CACHE_NAME = "sig-salvacao-v1.4.2";
 const ASSETS_CORE = [
   "./",
   "./index.html",

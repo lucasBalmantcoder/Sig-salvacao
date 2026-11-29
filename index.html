@@ -59,7 +59,7 @@
                         >
                             <h1>SIG Salvação</h1>
                             <span class="versao-app" id="appVersao"
-                                >v1.4.0</span
+                                >v1.4.2</span
                             >
                         </div>
                         <p>
@@ -466,7 +466,10 @@
                             role="group"
                             aria-label="Critério de cor"
                         >
-                            <button data-v="quadra" aria-pressed="true">
+                            <button data-v="verde" aria-pressed="true">
+                                Verde
+                            </button>
+                            <button data-v="quadra" aria-pressed="false">
                                 Quarteirão
                             </button>
                             <button data-v="face" aria-pressed="false">
@@ -819,6 +822,17 @@
 
                 <div class="mapa-wrap">
                     <div id="map"></div>
+                    <button
+                        type="button"
+                        class="painel-flutuante btn-toggle-painel"
+                        id="btnTogglePainel"
+                        aria-expanded="true"
+                        aria-label="Recolher barra lateral de configurações"
+                        title="Recolher barra lateral de configurações"
+                    >
+                        <span class="ico-toggle" aria-hidden="true">◀</span>
+                        <span class="txt-toggle">Recolher painel</span>
+                    </button>
                     <canvas
                         id="canvasNumeracao"
                         style="

@@ -195,6 +195,31 @@ $("btnRestaurarTodas").addEventListener("click", () => {
     restaurarTodas();
 });
 
+const btnTogglePainel = $("btnTogglePainel");
+if (btnTogglePainel) {
+    btnTogglePainel.addEventListener("click", () => {
+        const corpo = document.querySelector(".corpo");
+        if (!corpo) return;
+        const recolhido = corpo.classList.toggle("painel-recolhido");
+        btnTogglePainel.setAttribute("aria-expanded", String(!recolhido));
+        const texto = recolhido
+            ? "Expandir barra lateral de configurações"
+            : "Recolher barra lateral de configurações";
+        btnTogglePainel.setAttribute("title", texto);
+        btnTogglePainel.setAttribute("aria-label", texto);
+        const ico = btnTogglePainel.querySelector(".ico-toggle");
+        const txt = btnTogglePainel.querySelector(".txt-toggle");
+        if (ico) ico.textContent = recolhido ? "▶" : "◀";
+        if (txt) txt.textContent = recolhido ? "Expandir painel" : "Recolher painel";
+        setTimeout(() => {
+            if (S.map) S.map.invalidateSize();
+            if (typeof desenharNumeracaoCasas === "function") {
+                desenharNumeracaoCasas();
+            }
+        }, 50);
+    });
+}
+
 // Alerta de fechamento se houver edições não salvas no arquivo
 window.addEventListener("beforeunload", (e) => {
     if (!E.alteracoesSalvas && E.modoEdicao && Object.keys(E.ajustes).length > 0) {

@@ -10,8 +10,9 @@ export function initMap() {
     S.map = L.map("map", {
         preferCanvas: true,
         zoomControl: false,
-        minZoom: 13,
+        minZoom: 14,
         maxZoom: 20,
+        maxBoundsViscosity: 1.0,
     }).setView([-2.46, -54.7625], 15);
     L.control.zoom({ position: "bottomright" }).addTo(S.map);
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(S.map);
@@ -88,6 +89,8 @@ export function trocarBase(v) {
 const cor = (i, l, c) =>
     `oklch(${l}% ${c} ${MATIZES[i % MATIZES.length]})`;
 const corQuadra = (i) => cor(i, S.temaEscuro ? 66 : 58, 0.155);
+const COR_CASA_VERDE = () =>
+    S.temaEscuro ? "oklch(68% .17 148)" : "oklch(56% .17 148)";
 const COR_OUTROS = () =>
     S.temaEscuro ? "oklch(72% .015 160)" : "oklch(52% .012 160)";
 const traco = () =>
@@ -210,7 +213,13 @@ export function montar(gj) {
     desenharLegenda();
     desenhar();
     aplicarFonteDados(E.fonteDados, true);
+    const boundsBairro = S.cCasas.getBounds().pad(0.08);
+    S.map.setMaxBounds(boundsBairro);
     S.map.fitBounds(S.cCasas.getBounds(), { padding: [26, 26] });
+    const minZoomBairro = S.map.getBoundsZoom(boundsBairro);
+    if (Number.isFinite(minZoomBairro)) {
+        S.map.setMinZoom(Math.max(14, minZoomBairro));
+    }
     $("carregando").remove();
     st(
         `<b>${E.casas.length.toLocaleString("pt-BR")}</b> casas desenhadas em <b>${E.quadras.length}</b> quarteirões e ${setFaces.size} faces — ${E.fonteDados === "real" ? "modo <b>Dados Reais</b> (importe arquivos .csv)." : "modo <b>Demonstração</b> (dados fictícios)."}`,
@@ -297,6 +306,9 @@ export function indiceCor(p) {
 }
 export function estilo(f) {
     const p = f.properties;
+    const corPreenchimento =
+        E.criterio === "verde" ? COR_CASA_VERDE() : corQuadra(indiceCor(p));
+    const opacBase = E.criterio === "verde" ? E.opac * 0.65 : E.opac;
     if (E.modoEdicao) {
         const estaSel = E.selecionadas.has(p.id);
         const temAjuste = !!(E.ajustes && E.ajustes[p.id]);
@@ -314,8 +326,8 @@ export function estilo(f) {
                 color: "#ff9800",
                 weight: 1.6,
                 opacity: 0.95,
-                fillColor: corQuadra(indiceCor(p)),
-                fillOpacity: E.opac,
+                fillColor: corPreenchimento,
+                fillOpacity: opacBase,
             };
         }
     }
@@ -345,8 +357,8 @@ export function estilo(f) {
         color: traco(),
         weight: 0.7,
         opacity: selecionada ? 0.85 : 0.2,
-        fillColor: corQuadra(indiceCor(p)),
-        fillOpacity: selecionada ? E.opac : E.opac * 0.16,
+        fillColor: corPreenchimento,
+        fillOpacity: selecionada ? opacBase : opacBase * 0.16,
     };
 }
 
@@ -702,7 +714,11 @@ const formatarCep = (c) =>
 /* ============ Legenda ============ */
 export function desenharLegenda() {
     const el = $("legenda");
-    if (E.criterio === "quadra") {
+    if (E.criterio === "verde") {
+        el.innerHTML = `
+      <div class="lg"><span class="sw" style="background:${COR_CASA_VERDE()};opacity:0.65"></span>Todas as casas (verde padrão com transparência)</div>
+      <div class="lg"><span class="sw" style="background:${COR_OUTROS()}"></span>Outros usos</div>`;
+    } else if (E.criterio === "quadra") {
         el.innerHTML = `
       <div class="rampa">${E.quadras
           .slice(0, 12)
