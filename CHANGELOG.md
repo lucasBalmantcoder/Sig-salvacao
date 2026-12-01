@@ -5,6 +5,12 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.3] - 2026-11-30
+
+### Adicionado
+- **Página de Planilha de Moradores:** adicionado o ícone `#btnPlanilha` no cabeçalho para abrir uma visualização em tabela (`#paginaPlanilha`) com todos os moradores e suas informações completas (dados pessoais, endereço, quadra/face/ordem, indicadores e fichas de acompanhamento).
+- **Filtro por indicadores, ordem alfabética e exportação:** a planilha filtra pelos 15 indicadores padrão ou filtros dinâmicos de CSV, ordena os moradores em ordem alfabética (`A–Z`), permite busca textual, localização direta da casa no mapa e exportação em `.csv`.
+
 ## [1.4.2] - 2026-11-29
 
 ### Adicionado

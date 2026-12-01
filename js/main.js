@@ -2,6 +2,7 @@ import { $, APP_VERSION } from "./config.js";
 import { E, S, st } from "./state.js";
 import { initModalMoradores } from "./health-mock.js";
 import { initCsvImporter } from "./csv-importer.js";
+import { initPaginaPlanilha } from "./residents-table.js";
 import { ocultarNumeracaoCanvas, desenharNumeracaoCasas } from "./numbering.js";
 import {
     iniciarAgrupamentoQuarteirao,
@@ -68,6 +69,7 @@ $("btnTema").addEventListener("click", () => {
 initMap();
 initModalMoradores();
 initCsvImporter();
+initPaginaPlanilha();
 initBusca();
 initEditorEvents();
 
