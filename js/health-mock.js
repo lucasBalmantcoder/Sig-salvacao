@@ -778,10 +778,25 @@ function htmlFicha(ficha) {
     ${ficha.extra ? `<div class="ficha-extra">${ficha.extra}</div>` : ""}
   </div>`;
 }
-function htmlMorador(m) {
+function pontuacaoIndicadorMorador(m, indicadorAtivo) {
+    if (!indicadorAtivo) return 0;
+    const fichas = m.fichas || [];
+    if (fichas.some((fi) => fi.indicador === indicadorAtivo)) return 2;
+    if (indicadorAtivo === "hiperdia") {
+        const temHip = fichas.some((fi) => fi.indicador === "hipertensao");
+        const temDiab = fichas.some((fi) =>
+            String(fi.indicador || "").includes("diabet"),
+        );
+        if (temHip && temDiab) return 2;
+        if (temHip || temDiab) return 1;
+    }
+    return 0;
+}
+
+function htmlMorador(m, destaque = false) {
     const idade = Math.floor(idadeEmAnos(m.nascimento));
     const temFicha = m.fichas && m.fichas.length;
-    return `<div class="morador">
+    return `<div class="morador${destaque ? " morador-destaque" : ""}">
     <div class="morador-topo">
       <span class="morador-nome">${m.nome}</span>
       <span class="morador-idade">${idade} ${idade === 1 ? "ano" : "anos"}</span>
@@ -795,7 +810,7 @@ function htmlMorador(m) {
   </div>`;
 }
 
-export function abrirMoradores(f, isDadosReais = false) {
+export function abrirMoradores(f, isDadosReais = false, indicadorAtivo = null) {
     const p = f.properties;
     if (!p._moradoresCache) return;
     $("modalTitulo").textContent =
@@ -803,8 +818,26 @@ export function abrirMoradores(f, isDadosReais = false) {
     const origemTxt = isDadosReais ? "dados reais importados via CSV" : "dados fictícios de protótipo";
     $("modalSub").textContent =
         `${p._moradoresCache.length} morador(es) · ${p._qn} · ${origemTxt}`;
-    $("modalCorpo").innerHTML = p._moradoresCache
-        .map(htmlMorador)
+    const listaOrdenada = [...p._moradoresCache];
+    if (indicadorAtivo) {
+        listaOrdenada.sort((a, b) => {
+            const pa = pontuacaoIndicadorMorador(a, indicadorAtivo);
+            const pb = pontuacaoIndicadorMorador(b, indicadorAtivo);
+            if (pa !== pb) return pb - pa;
+            return String(a.nome || "").localeCompare(
+                String(b.nome || ""),
+                "pt-BR",
+                { sensitivity: "base" },
+            );
+        });
+    }
+    $("modalCorpo").innerHTML = listaOrdenada
+        .map((m) =>
+            htmlMorador(
+                m,
+                indicadorAtivo ? pontuacaoIndicadorMorador(m, indicadorAtivo) > 0 : false,
+            ),
+        )
         .join("");
     $("modalMoradores").style.display = "flex";
 }

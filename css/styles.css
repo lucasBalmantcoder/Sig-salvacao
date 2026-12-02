@@ -1298,3 +1298,7 @@ hr {
     padding: 36px 16px !important;
     color: var(--ink-3) !important;
 }
+.morador.morador-destaque {
+    border-left: 3px solid var(--accent);
+    padding-left: var(--space-3);
+}

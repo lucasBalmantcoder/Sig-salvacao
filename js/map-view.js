@@ -481,7 +481,11 @@ export function desenhar() {
                         btn.onclick = (ev) => {
                             if (ev) ev.stopPropagation();
                             S.map.closePopup();
-                            abrirMoradores(f);
+                            abrirMoradores(
+                                f,
+                                E.dadosReaisAtivos,
+                                E.indicador ? E.indicador.nome : null,
+                            );
                         };
                     }
                 });

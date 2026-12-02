@@ -5,6 +5,12 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.4] - 2026-12-01
+
+### Melhorado
+- **Ordenação inteligente no modal de moradores:** quando um indicador está selecionado no mapa, os moradores com a condição correspondente aparecem em primeiro lugar na lista da casa (com destaque lateral), ordenados em ordem alfabética (`A–Z`) em caso de múltiplos moradores.
+- **Origem dos dados no modal:** corrigido o repasse de `E.dadosReaisAtivos` em `abrirMoradores()` para exibir corretamente quando os dados vêm de arquivos CSV reais.
+
 ## [1.4.3] - 2026-11-30
 
 ### Adicionado
