@@ -258,6 +258,7 @@ button {
 .btn-icone {
     width: 36px;
     height: 36px;
+    flex-shrink: 0;
 }
 
 .btn-icone-sm {
@@ -452,6 +453,7 @@ button {
     background: var(--bg);
     padding: 14px 10px;
     text-align: center;
+    cursor: pointer;
     transition: 0.15s;
 }
 
@@ -647,12 +649,39 @@ button {
 
 /* ---------- Área do Mapa (Workspace) ---------- */
 .map-workspace {
+    position: relative;
     min-width: 0;
     min-height: 0;
     flex: 1;
     padding: 18px 22px 0;
     display: flex;
     flex-direction: column;
+}
+
+.btn-alca-painel {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 650;
+    width: 20px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+    color: var(--ink-2);
+    border: 1px solid var(--border);
+    border-left: 0;
+    border-radius: 0 9px 9px 0;
+    box-shadow: var(--shadow);
+    transition: background 0.15s, color 0.15s, width 0.15s;
+}
+
+.btn-alca-painel:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+    width: 24px;
 }
 
 .workspace-heading {
@@ -790,9 +819,24 @@ button {
     pointer-events: none;
 }
 
+.map-top-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 72%;
+}
+
+.btn-expandir-mapa {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+}
+
 .map-search {
     width: 340px;
-    max-width: 65%;
+    max-width: 100%;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1198,8 +1242,16 @@ button {
 }
 
 .secao-edicao-destaque {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     border-bottom: 2px solid var(--accent);
     background: var(--accent-soft);
+}
+
+#segFerramentaEdicao button {
+    white-space: normal;
+    line-height: 1.25;
 }
 
 .marcador-selecao-box {

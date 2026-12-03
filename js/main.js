@@ -192,19 +192,21 @@ $("btnRestaurarTodas").addEventListener("click", () => {
 });
 
 const btnTogglePainel = $("btnTogglePainel");
-const btnExpandirPainel = $("btnExpandirPainel");
-function alternarPainelLateral(recolher) {
+function alternarPainelLateral() {
     const corpo = document.querySelector(".corpo");
     if (!corpo) return;
-    const estaRecolhido =
-        typeof recolher === "boolean"
-            ? (corpo.classList.toggle("painel-recolhido", recolher), recolher)
-            : corpo.classList.toggle("painel-recolhido");
+    const estaRecolhido = corpo.classList.toggle("painel-recolhido");
     if (btnTogglePainel) {
         btnTogglePainel.setAttribute("aria-expanded", String(!estaRecolhido));
+        const texto = estaRecolhido
+            ? "Expandir painel lateral"
+            : "Recolher painel lateral";
+        btnTogglePainel.setAttribute("title", texto);
+        btnTogglePainel.setAttribute("aria-label", texto);
     }
-    if (btnExpandirPainel) {
-        btnExpandirPainel.style.display = estaRecolhido ? "grid" : "none";
+    const seta = $("icoPainelSeta");
+    if (seta) {
+        seta.setAttribute("points", estaRecolhido ? "9 18 15 12 9 6" : "15 18 9 12 15 6");
     }
     setTimeout(() => {
         if (S.map) S.map.invalidateSize();
@@ -214,17 +216,7 @@ function alternarPainelLateral(recolher) {
     }, 50);
 }
 if (btnTogglePainel) {
-    btnTogglePainel.addEventListener("click", () => alternarPainelLateral(true));
-}
-if (btnExpandirPainel) {
-    btnExpandirPainel.addEventListener("click", () => alternarPainelLateral(false));
-}
-
-if ($("btnImportarRapido")) {
-    $("btnImportarRapido").addEventListener("click", () => {
-        const inp = $("inputImportarCsv");
-        if (inp) inp.click();
-    });
+    btnTogglePainel.addEventListener("click", alternarPainelLateral);
 }
 
 if ($("btnZoomIn")) {

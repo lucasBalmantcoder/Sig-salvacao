@@ -713,3 +713,78 @@ export function iniciarAlinharLinha() {
     if (!calc) return;
     iniciarPreviewAcao(calc);
 }
+
+/**
+ * Padroniza todas as faces de quarteirão ao longo das fileiras horizontais (Leste-Oeste),
+ * preservando a posição X de cada quarteirão e ignorando polígonos marcados como "Auditar".
+ */
+export function padronizarFileirasHorizontais() {
+    if (!E.casas.length || !S.cCasas) return;
+
+    const usarSelecao = E.selecionadas.size >= 2;
+    const alvoCasas = usarSelecao
+        ? E.casas.filter((f) => E.selecionadas.has(f.properties.id))
+        : E.casas;
+
+    const totalAuditadas = alvoCasas.filter(
+        (f) => f.properties.auditar || (E.ajustes[f.properties.id] && E.ajustes[f.properties.id].auditar),
+    ).length;
+
+    salvarSnapshotHistorico();
+
+    // Padroniza apenas a rotação para 0° mantendo o centro (lng, lat) de cada polígono
+    const halfW = PADRAO_LARGURA_M / 2;
+    const halfD = PADRAO_PROFUNDIDADE_M / 2;
+    let totalPadronizadas = 0;
+
+    for (const f of alvoCasas) {
+        const id = f.properties.id;
+        const emAuditoria = Boolean(
+            f.properties.auditar || (E.ajustes[id] && E.ajustes[id].auditar),
+        );
+        if (emAuditoria) continue;
+
+        const cM = centroideMetrosLote(f.properties._anelUni);
+        const cantos = [
+            [cM.x - halfW, cM.y - halfD],
+            [cM.x + halfW, cM.y - halfD],
+            [cM.x + halfW, cM.y + halfD],
+            [cM.x - halfW, cM.y + halfD],
+            [cM.x - halfW, cM.y - halfD],
+        ];
+        const novoAnel = cantos.map(([px, py]) => {
+            const ll = L.CRS.EPSG3857.unproject(L.point(px, py));
+            return [Number(ll.lng.toFixed(7)), Number(ll.lat.toFixed(7))];
+        });
+        const cLL = centroide(novoAnel);
+        f.properties._anelUni = novoAnel;
+        if (E.posicao === "uniforme") {
+            f.geometry.coordinates = [novoAnel];
+            f.properties._c = cLL;
+            const layer = S.mapaCamadasCasas.get(id);
+            if (layer) {
+                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+                layer.redraw();
+            }
+        }
+        E.ajustes[id] = {
+            lng: Number(cLL[0].toFixed(7)),
+            lat: Number(cLL[1].toFixed(7)),
+            rot_deg: 0,
+            grupo_id: obterIdGrupo(id),
+            coords: novoAnel,
+        };
+        totalPadronizadas++;
+    }
+
+    invalidarSnapshotEspacamento();
+    marcarSalvo(false);
+    salvarLocalStorage();
+    atualizarOverlayEdicao();
+    atualizarUIEdicao();
+    if (S.cCasas) S.cCasas.setStyle((feat) => S.cCasas.options.style(feat));
+    desenharNumeracaoCasas();
+    st(
+        `<b>Rotação padronizada (0°):</b> ${totalPadronizadas} polígono(s) alinhado(s) no próprio centro (${totalAuditadas} em "Auditar" mantido(s)).`,
+    );
+}

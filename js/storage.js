@@ -74,6 +74,11 @@ export function aplicarSnapshot(snapshot) {
 
     for (const f of E.casas) {
         const id = f.properties.id;
+        if (E.ajustes[id] && E.ajustes[id].auditar) {
+            f.properties.auditar = true;
+        } else {
+            delete f.properties.auditar;
+        }
         if (E.ajustes[id] && E.ajustes[id].coords) {
             f.properties._anelUni = JSON.parse(JSON.stringify(E.ajustes[id].coords));
         } else {
@@ -269,6 +274,7 @@ export function converterGeoJsonParaSnapshot(geojson) {
         const coords = g.coordinates[0].map((pt) => [Number(pt[0].toFixed(7)), Number(pt[1].toFixed(7))]);
         const rotDeg = Number(p.rot_deg || 0);
         const grupoId = p.grupo_id || null;
+        const auditar = Boolean(p.auditar);
 
         if (grupoId) {
             if (!gruposMap.has(grupoId)) gruposMap.set(grupoId, []);
@@ -276,7 +282,7 @@ export function converterGeoJsonParaSnapshot(geojson) {
         }
 
         const mudouPos = !aneisIguais(coords, orig.properties._anelUniBase);
-        if (mudouPos || rotDeg !== 0 || grupoId) {
+        if (mudouPos || rotDeg !== 0 || grupoId || auditar) {
             const cLL = centroide(coords);
             ajustes[id] = {
                 lng: Number(cLL[0].toFixed(7)),
@@ -285,6 +291,7 @@ export function converterGeoJsonParaSnapshot(geojson) {
                 grupo_id: grupoId,
                 coords,
             };
+            if (auditar) ajustes[id].auditar = true;
         }
     }
 

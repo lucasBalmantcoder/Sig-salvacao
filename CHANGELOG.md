@@ -5,6 +5,16 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.5.1] - 2026-12-03
+
+### Adicionado
+- **Marcação `Auditar` no Modo Edição:** opção `🚩 Auditar (caso especial)` no menu do botão direito (`js/editor.js`), destacando polígonos em vermelho claro (`js/map-view.js`) com persistência em ajustes/GeoJSON (`js/storage.js`).
+- **Padronização de rotação `0°`:** opção no menu de contexto (`js/spacing.js`, `js/editor.js`) para padronizar a rotação dos polígonos para `0°` no próprio centro, preservando os casos `Auditar`.
+
+### Corrigido
+- **Movimentação horizontal no mapa:** ajustados `maxBoundsViscosity` (`0.6`) e margem `pad(0.25)` em `js/map-view.js` para evitar travamento ao arrastar lateralmente em zoom alto.
+- **Alça da barra lateral e upload CSV:** reposicionada a alça `.btn-alca-painel` na divisória central, removida a barra `.workspace-heading`, corrigido o empilhamento vertical de `#grupoEdicao` no Modo Edição e habilitado o clique em toda a área `#uploadZoneCsv`.
+
 ## [1.5.0] - 2026-12-02
 
 ### Alterado

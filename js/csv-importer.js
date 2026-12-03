@@ -488,10 +488,18 @@ export async function processarArquivosCsv(fileList) {
 }
 
 export function initCsvImporter() {
+    const uploadZone = $("uploadZoneCsv");
     const btnCsv = $("btnImportarCsv");
     const inpCsv = $("inputImportarCsv");
-    if (btnCsv && inpCsv) {
-        btnCsv.addEventListener("click", () => inpCsv.click());
+    if (inpCsv) {
+        if (uploadZone) {
+            uploadZone.addEventListener("click", (e) => {
+                if (e.target === inpCsv) return;
+                inpCsv.click();
+            });
+        } else if (btnCsv) {
+            btnCsv.addEventListener("click", () => inpCsv.click());
+        }
         inpCsv.addEventListener("change", (e) => {
             if (e.target.files && e.target.files.length) {
                 processarArquivosCsv(e.target.files);

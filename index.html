@@ -45,7 +45,7 @@
                     <div class="brand-copy">
                         <div class="brand-title-row">
                             <h1>SIG Salvação</h1>
-                            <span class="versao-app version" id="appVersao">v1.5.0</span>
+                            <span class="versao-app version" id="appVersao">v1.5.1</span>
                         </div>
                         <p>
                             Residencial Salvação <span>· Santarém / PA</span>
@@ -173,29 +173,6 @@
                             </svg>
                             <strong>Painel do território</strong>
                         </div>
-                        <button
-                            type="button"
-                            class="btn-icone-sm"
-                            id="btnTogglePainel"
-                            aria-expanded="true"
-                            aria-label="Recolher barra lateral de configurações"
-                            title="Recolher painel"
-                        >
-                            <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                aria-hidden="true"
-                            >
-                                <rect x="3" y="3" width="18" height="18" rx="2" />
-                                <path d="M9 3v18M15 15l-3-3 3-3" />
-                            </svg>
-                        </button>
                     </div>
 
                     <div class="sidebar-scroll">
@@ -532,32 +509,18 @@
                 </aside>
 
                 <main class="map-workspace mapa-wrap">
-                    <div class="workspace-heading">
-                        <div class="workspace-heading-left">
-                            <button
-                                type="button"
-                                class="btn-icone-sm"
-                                id="btnExpandirPainel"
-                                style="display: none"
-                                title="Expandir painel lateral"
-                                aria-label="Expandir painel lateral"
-                            >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                                    <path d="M9 3v18M13 9l3 3-3 3" />
-                                </svg>
-                            </button>
-                            <div>
-                                <div class="eyebrow">ATENÇÃO PRIMÁRIA À SAÚDE</div>
-                                <h2>Visão do território</h2>
-                                <p>Residencial Salvação <span>/</span> Santarém, Pará</p>
-                            </div>
-                        </div>
-                        <button type="button" class="btn primario" id="btnImportarRapido">
-                            + Importar dados
-                        </button>
-                    </div>
-
+                    <button
+                        type="button"
+                        class="btn-alca-painel"
+                        id="btnTogglePainel"
+                        aria-expanded="true"
+                        aria-label="Recolher barra lateral de configurações"
+                        title="Recolher painel lateral"
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline id="icoPainelSeta" points="15 18 9 12 15 6" />
+                        </svg>
+                    </button>
                     <div class="summary-strip">
                         <div class="summary-card">
                             <span class="summary-icon" aria-hidden="true">
@@ -627,7 +590,8 @@
                         </div>
 
                         <div class="map-top-controls">
-                            <div class="map-search">
+                            <div class="map-top-left">
+                                <div class="map-search">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <circle cx="11" cy="11" r="8" />
                                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -650,6 +614,7 @@
                                     ✕
                                 </button>
                                 <div class="search-results" id="resBusca" style="display: none"></div>
+                            </div>
                             </div>
 
                             <div class="map-source" id="mapSourceBadge">

@@ -17,6 +17,7 @@ import {
     iniciarNivelarHorizontal,
     iniciarAlinharLinha,
     cancelarPreviewQuarteirao,
+    padronizarFileirasHorizontais,
 } from "./spacing.js";
 import {
     salvarSnapshotHistorico,
@@ -169,6 +170,50 @@ export function rotacionarCasasSelecionadas(graus) {
     atualizarOverlayEdicao();
     atualizarUIEdicao();
     st(`Seleção rotacionada em <b>${graus > 0 ? "+" : ""}${graus}°</b>.`);
+}
+
+export function alternarAuditarSelecionadas() {
+    if (!E.selecionadas.size) return;
+    salvarSnapshotHistorico();
+    const ids = [...E.selecionadas];
+    const todasAuditadas = ids.every(
+        (id) => E.ajustes[id] && E.ajustes[id].auditar,
+    );
+    const marcar = !todasAuditadas;
+
+    for (const id of ids) {
+        const f = S.mapaCasasPorId.get(id);
+        if (!f) continue;
+        if (marcar) {
+            if (!E.ajustes[id]) {
+                const cLL = centroide(f.properties._anelUni);
+                E.ajustes[id] = {
+                    lng: Number(cLL[0].toFixed(7)),
+                    lat: Number(cLL[1].toFixed(7)),
+                    rot_deg: 0,
+                    grupo_id: obterIdGrupo(id),
+                    coords: JSON.parse(JSON.stringify(f.properties._anelUni)),
+                };
+            }
+            E.ajustes[id].auditar = true;
+            f.properties.auditar = true;
+        } else {
+            if (E.ajustes[id]) {
+                delete E.ajustes[id].auditar;
+            }
+            delete f.properties.auditar;
+        }
+    }
+
+    marcarSalvo(false);
+    salvarLocalStorage();
+    atualizarUIEdicao();
+    pintar();
+    st(
+        marcar
+            ? `🚩 <b>${ids.length}</b> polígono(s) registrado(s) como <b>Auditar</b> (vermelho claro).`
+            : `Marcação <b>Auditar</b> removida de <b>${ids.length}</b> polígono(s).`,
+    );
 }
 
 // ============ Interações e Seleção ============
@@ -587,11 +632,22 @@ export function abrirMenuContexto(e) {
     const menu = $("menuContextoMapa");
     if (!menu) return;
     const podeAcaoSel = E.selecionadas.size >= 2;
+    const podeAuditar = E.selecionadas.size >= 1;
+    const todasAuditadas =
+        podeAuditar &&
+        [...E.selecionadas].every(
+            (id) => E.ajustes[id] && E.ajustes[id].auditar,
+        );
 
     menu.innerHTML = `
         <button class="item-menu-contexto" id="itemMenuNumCasas">
             <span>🔢</span>
             <span>${E.numeracaoCasas ? "Desativar numeração das casas" : "Ativar numeração das casas"}</span>
+        </button>
+        <div class="divisor-menu-contexto"></div>
+        <button class="item-menu-contexto" id="itemMenuAuditar" ${!podeAuditar ? "disabled" : ""} title="${!podeAuditar ? 'Selecione ao menos 1 polígono' : 'Marca ou desmarca os polígonos selecionados como caso especial (vermelho claro)'}">
+            <span>🚩</span>
+            <span>${todasAuditadas ? "Remover marcação Auditar" : "Auditar (caso especial)"}</span>
         </button>
         <div class="divisor-menu-contexto"></div>
         <button class="item-menu-contexto" id="itemMenuNivelar" ${!podeAcaoSel ? "disabled" : ""} title="${!podeAcaoSel ? 'Selecione ao menos 2 casas' : 'Gira a seleção como um bloco até a fileira ficar horizontal'}">
@@ -602,6 +658,11 @@ export function abrirMenuContexto(e) {
             <span>📏</span>
             <span>Alinhar em uma linha</span>
         </button>
+        <div class="divisor-menu-contexto"></div>
+        <button class="item-menu-contexto" id="itemMenuPadronizarFileiras" title="Padroniza apenas a rotação para 0° mantendo a posição exata de cada polígono (ignora Auditar)">
+            <span>🧱</span>
+            <span>${E.selecionadas.size >= 2 ? "Padronizar rotação 0° (seleção)" : "Padronizar rotação 0° (tudo)"}</span>
+        </button>
     `;
 
     menu.style.display = "flex";
@@ -609,8 +670,8 @@ export function abrirMenuContexto(e) {
     let x = e.clientX - rect.left;
     let y = e.clientY - rect.top;
 
-    const menuW = 230;
-    const menuH = 140;
+    const menuW = 250;
+    const menuH = 230;
     if (x + menuW > rect.width) x = Math.max(10, rect.width - menuW - 10);
     if (y + menuH > rect.height) y = Math.max(10, rect.height - menuH - 10);
 
@@ -622,6 +683,15 @@ export function abrirMenuContexto(e) {
         fecharMenuContexto();
         alternarNumeracaoCasas();
     };
+
+    const btnAuditar = $("itemMenuAuditar");
+    if (btnAuditar && podeAuditar) {
+        btnAuditar.onclick = (ev) => {
+            ev.stopPropagation();
+            fecharMenuContexto();
+            alternarAuditarSelecionadas();
+        };
+    }
 
     const btnNivelar = $("itemMenuNivelar");
     if (btnNivelar && podeAcaoSel) {
@@ -638,6 +708,15 @@ export function abrirMenuContexto(e) {
             ev.stopPropagation();
             fecharMenuContexto();
             iniciarAlinharLinha();
+        };
+    }
+
+    const btnPadronizar = $("itemMenuPadronizarFileiras");
+    if (btnPadronizar) {
+        btnPadronizar.onclick = (ev) => {
+            ev.stopPropagation();
+            fecharMenuContexto();
+            padronizarFileirasHorizontais();
         };
     }
 }

@@ -12,7 +12,7 @@ export function initMap() {
         zoomControl: false,
         minZoom: 14,
         maxZoom: 20,
-        maxBoundsViscosity: 1.0,
+        maxBoundsViscosity: 0.6,
     }).setView([-2.46, -54.7625], 15);
     L.control.zoom({ position: "bottomright" }).addTo(S.map);
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(S.map);
@@ -212,18 +212,18 @@ export function montar(gj) {
     desenharLegenda();
     desenhar();
     aplicarFonteDados(E.fonteDados, true);
-    const boundsBairro = S.cCasas.getBounds().pad(0.08);
+    $("carregando").remove();
+    st(
+        `<b>${E.casas.length.toLocaleString("pt-BR")}</b> casas desenhadas em <b>${E.quadras.length}</b> quarteirões e ${setFaces.size} faces — ${E.fonteDados === "real" ? "modo <b>Dados Reais</b> (importe arquivos .csv)." : "modo <b>Demonstração</b> (dados fictícios)."}`,
+    );
+    carregarAjustesIniciais();
+    const boundsBairro = S.cCasas.getBounds().pad(0.25);
     S.map.setMaxBounds(boundsBairro);
     S.map.fitBounds(S.cCasas.getBounds(), { padding: [26, 26] });
     const minZoomBairro = S.map.getBoundsZoom(boundsBairro);
     if (Number.isFinite(minZoomBairro)) {
         S.map.setMinZoom(Math.max(14, minZoomBairro));
     }
-    $("carregando").remove();
-    st(
-        `<b>${E.casas.length.toLocaleString("pt-BR")}</b> casas desenhadas em <b>${E.quadras.length}</b> quarteirões e ${setFaces.size} faces — ${E.fonteDados === "real" ? "modo <b>Dados Reais</b> (importe arquivos .csv)." : "modo <b>Demonstração</b> (dados fictícios)."}`,
-    );
-    carregarAjustesIniciais();
 }
 
 export function aplicarFonteDados(modo, silencioso = false) {
@@ -309,6 +309,9 @@ export function estilo(f) {
     const corPreenchimento =
         E.criterio === "verde" ? COR_CASA_VERDE() : corQuadra(indiceCor(p));
     const opacBase = E.criterio === "verde" ? E.opac * 0.65 : E.opac;
+    const emAuditoria = Boolean(
+        p.auditar || (E.ajustes && E.ajustes[p.id] && E.ajustes[p.id].auditar),
+    );
     if (E.modoEdicao) {
         const estaSel = E.selecionadas.has(p.id);
         const temAjuste = !!(E.ajustes && E.ajustes[p.id]);
@@ -319,6 +322,15 @@ export function estilo(f) {
                 opacity: 1,
                 fillColor: "#00d2ff",
                 fillOpacity: 0.75,
+            };
+        }
+        if (emAuditoria) {
+            return {
+                color: "#ef4444",
+                weight: 1.8,
+                opacity: 0.95,
+                fillColor: "#fca5a5",
+                fillOpacity: 0.72,
             };
         }
         if (temAjuste) {
@@ -351,6 +363,15 @@ export function estilo(f) {
             opacity: selecionada ? 0.5 : 0.15,
             fillColor: "#e0e0e0",
             fillOpacity: selecionada ? 0.25 : 0.05,
+        };
+    }
+    if (emAuditoria) {
+        return {
+            color: "#ef4444",
+            weight: 1.6,
+            opacity: selecionada ? 0.95 : 0.25,
+            fillColor: "#fca5a5",
+            fillOpacity: selecionada ? 0.72 : 0.18,
         };
     }
     return {
@@ -745,6 +766,7 @@ export function popupCasa(p) {
       <dt>Quadra IBGE</dt><dd>${p.quadra}</dd>
       <dt>Coordenada</dt><dd>${p.lat_original.toFixed(6)}, ${p.lng_original.toFixed(6)}</dd>
     </dl>
+    ${(p.auditar || (E.ajustes && E.ajustes[p.id] && E.ajustes[p.id].auditar)) ? `<div class="sub" style="margin-top:var(--space-2);margin-bottom:0;color:#ef4444;font-weight:700">🚩 Marcado para Auditar (caso especial)</div>` : ""}
     ${(p.indicadores_mock || []).length ? `<div class="sub" style="margin-top:var(--space-3);margin-bottom:0">${E.dadosReaisAtivos ? "Indicadores (CSV)" : "Indicadores (fictício)"}: ${p.indicadores_mock.map((i) => obterInfoIndicador(i).nome).join(", ")}</div>` : ""}
     <span class="tag">${
         E.posicao === "uniforme"
