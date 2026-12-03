@@ -32,7 +32,6 @@ import {
     desenhar,
     aplicarPosicao,
     sincronizarCamadas,
-    desenharLista,
     carregar,
     initBusca,
     aplicarFonteDados,
@@ -125,11 +124,6 @@ segmento("segPos", (v) => {
 $("rgOpac").addEventListener("input", (e) => {
     E.opac = +e.target.value / 100;
     $("vOpac").textContent = e.target.value + "%";
-    pintar();
-});
-$("filtroRua").addEventListener("change", () => {
-    E.selec = null;
-    desenharLista();
     pintar();
 });
 

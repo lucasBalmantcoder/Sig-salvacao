@@ -5,6 +5,11 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.5] - 2026-12-02
+
+### Removido
+- **Lista lateral de quarteirões:** removida a seção `Quarteirões` (`#filtroRua`, `#listaQuadras` e `#btnTodos`) da barra lateral, mantendo apenas a barra de busca por endereço (`#busca`).
+
 ## [1.4.4] - 2026-12-01
 
 ### Melhorado

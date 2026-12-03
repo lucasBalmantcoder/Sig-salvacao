@@ -42,7 +42,6 @@ export function aplicarTema() {
         const sel = E.selec;
         desenhar();
         desenharLegenda();
-        desenharLista();
         E.selec = sel;
         pintar();
     }
@@ -208,8 +207,6 @@ export function montar(gj) {
     $("kpiFaces").textContent = setFaces.size;
     $("kpiOutros").textContent = E.outros.length;
 
-    preencherRuas();
-    desenharLista();
     desenharLegenda();
     desenhar();
     aplicarFonteDados(E.fonteDados, true);
@@ -750,40 +747,10 @@ export function desenharLegenda() {
     }
 }
 
-/* ============ Lista de quadras ============ */
-export function preencherRuas() {
-    const s = $("filtroRua");
-    for (const r of E.ruas) {
-        const o = document.createElement("option");
-        o.value = r;
-        o.textContent = r;
-        s.appendChild(o);
-    }
-}
-export function desenharLista() {
-    const rua = $("filtroRua").value;
-    const vis = rua
-        ? E.quadras.filter((q) => q.ruas.has(rua))
-        : E.quadras;
-    $("contaQuadras").textContent =
-        `${vis.length}/${E.quadras.length}`;
-    const box = $("listaQuadras");
-    box.innerHTML = "";
-    for (const q of vis) {
-        const b = document.createElement("button");
-        b.className = E.selec === q.idx ? "ativo" : "";
-        b.innerHTML = `<span>${q.nome}<span class="rua">${q.ruaPrinc.replace(/^(RUA|AVENIDA|TRAVESSA) /, "")} · ${q.faces.size} faces</span></span>
-   <span class="n">${q.casas.length}</span>`;
-        b.addEventListener("click", () => selecionar(q.idx));
-        box.appendChild(b);
-    }
-    if (!vis.length)
-        box.innerHTML = `<p class="nota" style="padding:var(--space-2)">Nenhum quarteirão nessa rua.</p>`;
-}
+/* ============ Seleção de quadra ============ */
 export function selecionar(idx) {
     E.selec = E.selec === idx ? null : idx;
     pintar();
-    desenharLista();
     if (E.selec !== null) {
         const q = E.quadras[E.selec];
         const b = L.latLngBounds(
@@ -809,13 +776,6 @@ export function selecionar(idx) {
         );
     }
 }
-$("btnTodos").addEventListener("click", () => {
-    if (E.selec !== null) selecionar(E.selec);
-    else
-        S.map.fitBounds(S.cCasas.getBounds(), {
-            padding: [26, 26],
-        });
-});
 
 /* ============ Busca ============ */
 export function initBusca() {
