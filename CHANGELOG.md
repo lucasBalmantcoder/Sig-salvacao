@@ -5,6 +5,15 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.5.0] - 2026-12-02
+
+### Alterado
+- **Redesign completo da interface (UI/UX):** adotado o novo layout com tipografia `Manrope` + `IBM Plex Mono`, tokens HSL para tema claro/escuro, cabeçalho `.topbar` com KPIs do território, barra lateral `.sidebar` recolhível (`#btnTogglePainel` / `#btnExpandirPainel`), faixa de 4 cards de resumo (`.summary-strip`), moldura `.map-frame` com busca flutuante em dropdown (`#resBusca`), chip do indicador ativo (`#filterChip`), controles de zoom dedicados e barra de status inferior.
+- **Contadores e resumo em tempo real:** adicionada `atualizarResumoTerritorio()` em `js/map-view.js` (e integrada a `js/csv-importer.js`) para atualizar os cards de resumo e a contagem de domicílios em cada um dos 15+ indicadores de saúde.
+
+### Removido
+- Removida a pasta temporária `nova interface/` após a conclusão da migração do novo frontend.
+
 ## [1.4.5] - 2026-12-02
 
 ### Removido

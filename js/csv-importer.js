@@ -1,7 +1,7 @@
 import { $, NOMES_INDICADORES } from "./config.js";
 import { E, S, st } from "./state.js";
 import { classificarFicha, idadeEmAnos } from "./health-mock.js";
-import { pintar, popupCasa, aplicarFonteDados } from "./map-view.js";
+import { pintar, popupCasa, aplicarFonteDados, atualizarResumoTerritorio } from "./map-view.js";
 import { importarDadosArquivo } from "./storage.js";
 
 const CORES_DINAMICAS = ["#0ea5e9", "#14b8a6", "#f97316", "#a855f7", "#eab308", "#ec4899"];
@@ -473,6 +473,7 @@ export async function processarArquivosCsv(fileList) {
     });
 
     pintar();
+    atualizarResumoTerritorio();
     if (E.indicador) {
         window.aplicarIndicador(E.indicador.nome, E.indicador.cor);
     }

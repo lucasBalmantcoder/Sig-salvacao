@@ -192,27 +192,63 @@ $("btnRestaurarTodas").addEventListener("click", () => {
 });
 
 const btnTogglePainel = $("btnTogglePainel");
+const btnExpandirPainel = $("btnExpandirPainel");
+function alternarPainelLateral(recolher) {
+    const corpo = document.querySelector(".corpo");
+    if (!corpo) return;
+    const estaRecolhido =
+        typeof recolher === "boolean"
+            ? (corpo.classList.toggle("painel-recolhido", recolher), recolher)
+            : corpo.classList.toggle("painel-recolhido");
+    if (btnTogglePainel) {
+        btnTogglePainel.setAttribute("aria-expanded", String(!estaRecolhido));
+    }
+    if (btnExpandirPainel) {
+        btnExpandirPainel.style.display = estaRecolhido ? "grid" : "none";
+    }
+    setTimeout(() => {
+        if (S.map) S.map.invalidateSize();
+        if (typeof desenharNumeracaoCasas === "function") {
+            desenharNumeracaoCasas();
+        }
+    }, 50);
+}
 if (btnTogglePainel) {
-    btnTogglePainel.addEventListener("click", () => {
-        const corpo = document.querySelector(".corpo");
-        if (!corpo) return;
-        const recolhido = corpo.classList.toggle("painel-recolhido");
-        btnTogglePainel.setAttribute("aria-expanded", String(!recolhido));
-        const texto = recolhido
-            ? "Expandir barra lateral de configurações"
-            : "Recolher barra lateral de configurações";
-        btnTogglePainel.setAttribute("title", texto);
-        btnTogglePainel.setAttribute("aria-label", texto);
-        const ico = btnTogglePainel.querySelector(".ico-toggle");
-        const txt = btnTogglePainel.querySelector(".txt-toggle");
-        if (ico) ico.textContent = recolhido ? "▶" : "◀";
-        if (txt) txt.textContent = recolhido ? "Expandir painel" : "Recolher painel";
-        setTimeout(() => {
-            if (S.map) S.map.invalidateSize();
-            if (typeof desenharNumeracaoCasas === "function") {
-                desenharNumeracaoCasas();
-            }
-        }, 50);
+    btnTogglePainel.addEventListener("click", () => alternarPainelLateral(true));
+}
+if (btnExpandirPainel) {
+    btnExpandirPainel.addEventListener("click", () => alternarPainelLateral(false));
+}
+
+if ($("btnImportarRapido")) {
+    $("btnImportarRapido").addEventListener("click", () => {
+        const inp = $("inputImportarCsv");
+        if (inp) inp.click();
+    });
+}
+
+if ($("btnZoomIn")) {
+    $("btnZoomIn").addEventListener("click", () => {
+        if (S.map) S.map.zoomIn();
+    });
+}
+if ($("btnZoomOut")) {
+    $("btnZoomOut").addEventListener("click", () => {
+        if (S.map) S.map.zoomOut();
+    });
+}
+if ($("btnZoomReset")) {
+    $("btnZoomReset").addEventListener("click", () => {
+        if (S.map && S.cCasas) {
+            S.map.fitBounds(S.cCasas.getBounds(), { padding: [26, 26] });
+        }
+    });
+}
+if ($("btnLimparChip")) {
+    $("btnLimparChip").addEventListener("click", () => {
+        if (typeof window.limparIndicadores === "function") {
+            window.limparIndicadores();
+        }
     });
 }
 

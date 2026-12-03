@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>SIG Salvação — Mapa de casas por quarteirão</title>
+        <title>SIG Salvação — Painel Territorial de Atenção Primária à Saúde</title>
         <link
             rel="icon"
             href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M7 12h7v13H7zM18 7h7v18h-7z' fill='none' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E"
@@ -12,507 +12,354 @@
             rel="stylesheet"
             href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         />
-        <link rel="preconnect" href="https://api.fontshare.com" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
             rel="stylesheet"
-            href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=jetbrains-mono@400,500&display=swap"
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap"
         />
         <link rel="manifest" href="manifest.json" />
         <meta name="theme-color" content="#0f766e" />
         <link rel="stylesheet" href="css/styles.css" />
     </head>
     <body>
-        <div class="app">
-            <header>
+        <div class="app sig-app">
+            <header class="topbar">
                 <div class="marca">
-                    <svg
-                        width="30"
-                        height="30"
-                        viewBox="0 0 32 32"
-                        fill="none"
-                        aria-label="SIG Salvação"
-                    >
-                        <rect
-                            x="1"
-                            y="1"
-                            width="30"
-                            height="30"
-                            rx="7"
+                    <div class="brand-symbol" aria-hidden="true">
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
                             stroke="currentColor"
-                            stroke-width="1.6"
-                            opacity=".35"
-                        />
-                        <path
-                            d="M7.5 20.5h5.5v6H7.5zM7.5 12h5.5v6.5H7.5zM19 5.5h5.5v9H19zM19 16.5h5.5v10H19z"
-                            stroke="currentColor"
-                            stroke-width="1.7"
+                            stroke-width="2"
+                            stroke-linecap="round"
                             stroke-linejoin="round"
-                        />
-                    </svg>
-                    <div>
-                        <div
-                            style="
-                                display: flex;
-                                align-items: baseline;
-                                gap: 8px;
-                            "
                         >
+                            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                            <line x1="9" y1="3" x2="9" y2="18" />
+                            <line x1="15" y1="6" x2="15" y2="21" />
+                        </svg>
+                    </div>
+                    <div class="brand-copy">
+                        <div class="brand-title-row">
                             <h1>SIG Salvação</h1>
-                            <span class="versao-app" id="appVersao"
-                                >v1.4.5</span
-                            >
+                            <span class="versao-app version" id="appVersao">v1.5.0</span>
                         </div>
                         <p>
-                            Residencial Salvação · Santarém/PA · base CNEFE/IBGE
-                            2022
+                            Residencial Salvação <span>· Santarém / PA</span>
                         </p>
                     </div>
                 </div>
-                <div class="espaco"></div>
-                <div class="hchips">
-                    <div class="chip">
-                        <b class="mono" id="kpiCasas">—</b><span>casas</span>
+
+                <div class="top-kpis hchips">
+                    <div class="kpi-item">
+                        <b class="mono" id="kpiCasas">—</b>
+                        <span>domicílios</span>
                     </div>
-                    <div class="chip">
-                        <b class="mono" id="kpiQuadras">—</b
-                        ><span>quarteirões</span>
+                    <div class="kpi-item">
+                        <b class="mono" id="kpiQuadras">—</b>
+                        <span>quarteirões</span>
                     </div>
-                    <div class="chip">
-                        <b class="mono" id="kpiFaces">—</b><span>faces</span>
+                    <div class="kpi-item">
+                        <b class="mono" id="kpiFaces">—</b>
+                        <span>faces</span>
                     </div>
-                    <div class="chip">
-                        <b class="mono" id="kpiOutros">—</b
-                        ><span>outros usos</span>
+                    <div class="kpi-item">
+                        <b class="mono" id="kpiOutros">—</b>
+                        <span>outros usos</span>
                     </div>
                 </div>
-                <div
-                    class="seg"
-                    id="segModo"
-                    role="group"
-                    aria-label="Modo de operação"
-                >
-                    <button
-                        data-v="vis"
-                        data-m="vis"
-                        id="btnModoVis"
-                        aria-pressed="true"
+
+                <div class="topbar-actions">
+                    <span class="connection">
+                        <span class="status-dot"></span>
+                        Território ativo
+                    </span>
+
+                    <div
+                        class="seg seg-modo"
+                        id="segModo"
+                        role="group"
+                        aria-label="Modo de operação"
                     >
-                        👁️ Visualização
-                    </button>
+                        <button
+                            data-v="vis"
+                            data-m="vis"
+                            id="btnModoVis"
+                            aria-pressed="true"
+                        >
+                            👁️ Visualização
+                        </button>
+                        <button
+                            data-v="edit"
+                            data-m="edit"
+                            id="btnModoEdit"
+                            aria-pressed="false"
+                        >
+                            ✏️ Edição
+                        </button>
+                    </div>
+
                     <button
-                        data-v="edit"
-                        data-m="edit"
-                        id="btnModoEdit"
+                        class="btn-icone"
+                        id="btnPlanilha"
+                        title="Abrir planilha de moradores"
+                        aria-label="Abrir planilha de moradores"
                         aria-pressed="false"
                     >
-                        ✏️ Modo Edição
+                        <svg
+                            width="17"
+                            height="17"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.9"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="3" y="4" width="18" height="16" rx="2" />
+                            <path d="M3 10h18M9 4v16M3 15h18" />
+                        </svg>
                     </button>
-                </div>
-                <button
-                    class="btn-icone"
-                    id="btnPlanilha"
-                    title="Abrir planilha de moradores"
-                    aria-label="Abrir planilha de moradores"
-                    aria-pressed="false"
-                >
-                    <svg
-                        width="17"
-                        height="17"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.9"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
+
+                    <button
+                        class="btn-icone"
+                        id="btnTema"
+                        title="Alternar claro/escuro"
+                        aria-label="Alternar tema"
                     >
-                        <rect x="3" y="4" width="18" height="16" rx="2" />
-                        <path d="M3 10h18M9 4v16M3 15h18" />
-                    </svg>
-                </button>
-                <button
-                    class="btn-icone"
-                    id="btnTema"
-                    title="Alternar claro/escuro"
-                    aria-label="Alternar tema"
-                >
-                    <svg
-                        width="17"
-                        height="17"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.9"
-                        id="icoTema"
-                    ></svg>
-                </button>
+                        <svg
+                            width="17"
+                            height="17"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.9"
+                            id="icoTema"
+                        ></svg>
+                    </button>
+
+                    <span class="user-avatar" title="Equipe de Atenção Primária">AS</span>
+                </div>
             </header>
 
-            <div class="corpo">
-                <aside>
-                    <div
-                        class="grupo secao-edicao-destaque"
-                        id="grupoEdicao"
-                        style="display: none"
-                    >
-                        <div
-                            style="
-                                display: flex;
-                                justify-content: space-between;
-                                align-items: center;
-                                gap: 6px;
-                            "
-                        >
-                            <h2 style="color: var(--accent); font-weight: 700">
-                                Modo de Edição
-                            </h2>
-                            <span class="badge-salvo" id="badgeSalvo"
-                                >✓ Salvo</span
+            <div class="corpo workspace">
+                <aside class="sidebar" id="painelLateral">
+                    <div class="sidebar-title">
+                        <div class="sidebar-title-label">
+                            <svg
+                                width="17"
+                                height="17"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
                             >
-                        </div>
-                        <div
-                            class="chip"
-                            style="width: 100%; justify-content: space-between"
-                        >
-                            <b id="edContadorSel">0 casas selecionadas</b>
-                            <span class="mono" id="edContadorGrupos"
-                                >0 grupos</span
-                            >
-                        </div>
-                        <div
-                            class="seg"
-                            id="segFerramentaEdicao"
-                            role="group"
-                            aria-label="Ferramenta de edição"
-                        >
-                            <button
-                                data-v="selecionar"
-                                data-f="selecionar"
-                                id="btnFerramentaSel"
-                                aria-pressed="true"
-                            >
-                                ⬚ Seleção / Mover
-                            </button>
-                            <button
-                                data-v="pan"
-                                data-f="pan"
-                                id="btnFerramentaPan"
-                                aria-pressed="false"
-                            >
-                                ✋ Mover mapa (Pan)
-                            </button>
-                        </div>
-                        <div
-                            style="
-                                display: flex;
-                                flex-direction: column;
-                                gap: 4px;
-                            "
-                        >
-                            <div
-                                style="
-                                    display: flex;
-                                    justify-content: space-between;
-                                    align-items: center;
-                                "
-                            >
-                                <label style="font-size: 12px; font-weight: 600"
-                                    >Girar seleção:</label
-                                >
-                                <span
-                                    class="mono"
-                                    id="edRotLabel"
-                                    style="font-size: 12px; color: var(--ink-2)"
-                                    >0.0°</span
-                                >
-                            </div>
-                            <div
-                                style="
-                                    display: flex;
-                                    gap: 4px;
-                                    align-items: center;
-                                "
-                            >
-                                <button
-                                    class="btn"
-                                    id="btnRotM15"
-                                    style="padding: 4px 6px; font-size: 11px"
-                                    title="Girar -15°"
-                                >
-                                    -15°
-                                </button>
-                                <button
-                                    class="btn"
-                                    id="btnRotM1"
-                                    style="padding: 4px 6px; font-size: 11px"
-                                    title="Girar -1°"
-                                >
-                                    -1°
-                                </button>
-                                <input
-                                    type="number"
-                                    id="inpRotGraus"
-                                    value="0"
-                                    step="0.5"
-                                    style="
-                                        width: 65px;
-                                        text-align: center;
-                                        padding: 4px 2px;
-                                    "
-                                    title="Ângulo em graus"
-                                />
-                                <button
-                                    class="btn"
-                                    id="btnRotP1"
-                                    style="padding: 4px 6px; font-size: 11px"
-                                    title="Girar +1°"
-                                >
-                                    +1°
-                                </button>
-                                <button
-                                    class="btn"
-                                    id="btnRotP15"
-                                    style="padding: 4px 6px; font-size: 11px"
-                                    title="Girar +15°"
-                                >
-                                    +15°
-                                </button>
-                            </div>
-                        </div>
-                        <div style="display: flex; gap: 6px">
-                            <button
-                                class="btn"
-                                id="btnAgrupar"
-                                style="flex: 1"
-                                disabled
-                                title="Agrupa 2 ou mais casas selecionadas"
-                            >
-                                🔗 Agrupar
-                            </button>
-                            <button
-                                class="btn"
-                                id="btnDesagrupar"
-                                style="flex: 1"
-                                disabled
-                                title="Desfaz o grupo das casas selecionadas"
-                            >
-                                ⛓️‍💥 Desagrupar
-                            </button>
+                                <line x1="4" y1="21" x2="4" y2="14" />
+                                <line x1="4" y1="10" x2="4" y2="3" />
+                                <line x1="12" y1="21" x2="12" y2="12" />
+                                <line x1="12" y1="8" x2="12" y2="3" />
+                                <line x1="20" y1="21" x2="20" y2="16" />
+                                <line x1="20" y1="12" x2="20" y2="3" />
+                                <line x1="1" y1="14" x2="7" y2="14" />
+                                <line x1="9" y1="8" x2="15" y2="8" />
+                                <line x1="17" y1="16" x2="23" y2="16" />
+                            </svg>
+                            <strong>Painel do território</strong>
                         </div>
                         <button
-                            class="btn"
-                            id="btnQuarteirao"
-                            style="width: 100%; font-weight: 600"
-                            disabled
-                            title="Organiza as casas selecionadas em quarteirão padronizado de duas fileiras paralelas"
+                            type="button"
+                            class="btn-icone-sm"
+                            id="btnTogglePainel"
+                            aria-expanded="true"
+                            aria-label="Recolher barra lateral de configurações"
+                            title="Recolher painel"
                         >
-                            🏘️ Agrupar em quarteirão
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <path d="M9 3v18M15 15l-3-3 3-3" />
+                            </svg>
                         </button>
-                        <div style="display: flex; gap: 6px">
-                            <button
-                                class="btn"
-                                id="btnDesfazer"
-                                style="flex: 1"
-                                disabled
-                                title="Ctrl+Z"
-                            >
-                                ↩ Desfazer
-                            </button>
-                            <button
-                                class="btn"
-                                id="btnRefazer"
-                                style="flex: 1"
-                                disabled
-                                title="Ctrl+Y"
-                            >
-                                ↪ Refazer
-                            </button>
-                        </div>
-                        <hr style="margin: 4px 0" />
+                    </div>
+
+                    <div class="sidebar-scroll">
                         <div
-                            style="
-                                display: flex;
-                                flex-direction: column;
-                                gap: 6px;
-                            "
+                            class="panel-section secao-edicao-destaque"
+                            id="grupoEdicao"
+                            style="display: none"
                         >
-                            <button
-                                class="btn primario"
-                                id="btnSalvarAjustes"
-                                style="width: 100%; font-weight: 700"
-                            >
-                                💾 Salvar casas_ajustadas.json
-                            </button>
-                            <button
-                                class="btn"
-                                id="btnExportarGeojson"
-                                style="width: 100%"
-                            >
-                                🌐 Exportar GeoJSON ajustado
-                            </button>
-                            <div style="display: flex; gap: 6px">
-                                <button
-                                    class="btn"
-                                    id="btnImportarAjustes"
-                                    style="flex: 1"
-                                >
-                                    📂 Importar JSON / GeoJSON
-                                </button>
-                                <input
-                                    type="file"
-                                    id="inputImportar"
-                                    accept=".json,.geojson,application/json,application/geo+json"
-                                    style="display: none"
-                                />
-                                <button
-                                    class="btn"
-                                    id="btnRestaurarMenu"
-                                    style="flex: 1"
-                                >
-                                    ↺ Restaurar ▾
-                                </button>
+                            <div class="section-head-row">
+                                <h3 style="color: var(--primary); margin-bottom: 0">
+                                    ✏️ Modo de Edição
+                                </h3>
+                                <span class="badge-salvo" id="badgeSalvo">✓ Salvo</span>
                             </div>
                             <div
-                                id="menuRestaurar"
-                                style="
-                                    display: none;
-                                    flex-direction: column;
-                                    gap: 4px;
-                                    background: var(--surface);
-                                    padding: 8px;
-                                    border-radius: 6px;
-                                    border: 1px solid var(--border-strong);
-                                "
+                                class="chip"
+                                style="width: 100%; justify-content: space-between; margin: 12px 0"
+                            >
+                                <b id="edContadorSel">0 casas selecionadas</b>
+                                <span class="mono" id="edContadorGrupos">0 grupos</span>
+                            </div>
+                            <div
+                                class="seg"
+                                id="segFerramentaEdicao"
+                                role="group"
+                                aria-label="Ferramenta de edição"
                             >
                                 <button
-                                    class="btn"
-                                    id="btnRestaurarSel"
-                                    style="
-                                        font-size: 12px;
-                                        padding: 4px 6px;
-                                        text-align: left;
-                                    "
+                                    data-v="selecionar"
+                                    data-f="selecionar"
+                                    id="btnFerramentaSel"
+                                    aria-pressed="true"
                                 >
-                                    ↺ Restaurar selecionadas
+                                    ⬚ Seleção / Mover
                                 </button>
                                 <button
-                                    class="btn"
-                                    id="btnRestaurarQuarteirao"
-                                    style="
-                                        font-size: 12px;
-                                        padding: 4px 6px;
-                                        text-align: left;
-                                    "
+                                    data-v="pan"
+                                    data-f="pan"
+                                    id="btnFerramentaPan"
+                                    aria-pressed="false"
                                 >
-                                    🏘️ Restaurar quarteirão da seleção
-                                </button>
-                                <button
-                                    class="btn"
-                                    id="btnRestaurarTodas"
-                                    style="
-                                        font-size: 12px;
-                                        padding: 4px 6px;
-                                        text-align: left;
-                                        color: var(--warn);
-                                    "
-                                >
-                                    ⚠️ Restaurar todas ao original
+                                    ✋ Mover mapa (Pan)
                                 </button>
                             </div>
-                        </div>
-                        <p
-                            class="nota"
-                            style="font-size: 11px; line-height: 1.45"
-                        >
-                            <b>Dicas de uso:</b><br />
-                            • <b>Clique:</b> seleciona casa / grupo.<br />
-                            • <b>Shift/Ctrl + clique:</b> adiciona/remove.<br />
-                            • <b>Arrastar em área vazia:</b> seleção por
-                            retângulo.<br />
-                            • <b>Arrastar casa:</b> move a seleção como
-                            bloco.<br />
-                            • <b>Alça no mapa / Graus:</b> rotaciona em
-                            metros.<br />
-                            • <b>Botão direito ou Espaço:</b> move o mapa
-                            (pan).<br />
-                            • <b>Ctrl+Z / Ctrl+Y:</b> desfaz e refaz.
-                        </p>
-                    </div>
-                    <div class="grupo">
-                        <h2>Base do mapa</h2>
-                        <div
-                            class="seg"
-                            id="segBase"
-                            role="group"
-                            aria-label="Base do mapa"
-                        >
-                            <button data-v="sat" aria-pressed="true">
-                                Satélite
-                            </button>
-                            <button data-v="ruas" aria-pressed="false">
-                                Ruas
-                            </button>
-                            <button data-v="limpo" aria-pressed="false">
-                                Limpo
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="grupo">
-                        <h2>Posição das casas</h2>
-                        <div
-                            class="seg"
-                            id="segPos"
-                            role="group"
-                            aria-label="Posição das casas"
-                        >
-                            <button data-v="real" aria-pressed="false">
-                                Coordenada real
-                            </button>
-                            <button data-v="uniforme" aria-pressed="true">
-                                Lotes iguais
-                            </button>
-                        </div>
-                        <p class="nota" id="notaPos">
-                            Cada face dividida em lotes de largura igual, no
-                            tamanho e alinhamento padronizados.
-                        </p>
-                    </div>
-
-                    <div class="grupo">
-                        <h2>Cor das casas</h2>
-
-                        <div
-                            class="seg"
-                            id="segCor"
-                            role="group"
-                            aria-label="Critério de cor"
-                        >
-                            <button data-v="verde" aria-pressed="true">
-                                Verde
-                            </button>
-                            <button data-v="quadra" aria-pressed="false">
-                                Quarteirão
-                            </button>
-                            <button data-v="face" aria-pressed="false">
-                                Face
-                            </button>
-                            <button data-v="rua" aria-pressed="false">
-                                Rua
-                            </button>
-                        </div>
-                        <!-- NOVA SEÇÃO: INDICADORES DE SAÚDE -->
-                        <div class="secao-filtros" style="margin-top: 30px">
-                            <p
-                                id="tituloIndicadores"
-                                style="
-                                    font-size: 11px;
-                                    font-weight: bold;
-                                    color: var(--ink-3);
-                                    text-transform: uppercase;
-                                    margin-bottom: 8px;
-                                "
+                            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 12px">
+                                <div style="display: flex; justify-content: space-between; align-items: center">
+                                    <label style="font-size: 11px; font-weight: 600">Girar seleção:</label>
+                                    <span class="mono" id="edRotLabel" style="font-size: 11px; color: var(--ink-2)">0.0°</span>
+                                </div>
+                                <div style="display: flex; gap: 4px; align-items: center">
+                                    <button class="btn" id="btnRotM15" style="padding: 4px 6px; font-size: 11px" title="Girar -15°">-15°</button>
+                                    <button class="btn" id="btnRotM1" style="padding: 4px 6px; font-size: 11px" title="Girar -1°">-1°</button>
+                                    <input
+                                        type="number"
+                                        id="inpRotGraus"
+                                        value="0"
+                                        step="0.5"
+                                        style="width: 64px; text-align: center; padding: 4px 2px"
+                                        title="Ângulo em graus"
+                                    />
+                                    <button class="btn" id="btnRotP1" style="padding: 4px 6px; font-size: 11px" title="Girar +1°">+1°</button>
+                                    <button class="btn" id="btnRotP15" style="padding: 4px 6px; font-size: 11px" title="Girar +15°">+15°</button>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 6px; margin-top: 10px">
+                                <button class="btn" id="btnAgrupar" style="flex: 1" disabled title="Agrupa 2 ou mais casas selecionadas">🔗 Agrupar</button>
+                                <button class="btn" id="btnDesagrupar" style="flex: 1" disabled title="Desfaz o grupo das casas selecionadas">⛓️‍💥 Desagrupar</button>
+                            </div>
+                            <button
+                                class="btn"
+                                id="btnQuarteirao"
+                                style="width: 100%; font-weight: 600; margin-top: 6px"
+                                disabled
+                                title="Organiza as casas selecionadas em quarteirão padronizado de duas fileiras paralelas"
                             >
+                                🏘️ Agrupar em quarteirão
+                            </button>
+                            <div style="display: flex; gap: 6px; margin-top: 6px">
+                                <button class="btn" id="btnDesfazer" style="flex: 1" disabled title="Ctrl+Z">↩ Desfazer</button>
+                                <button class="btn" id="btnRefazer" style="flex: 1" disabled title="Ctrl+Y">↪ Refazer</button>
+                            </div>
+                            <hr style="margin: 10px 0" />
+                            <div style="display: flex; flex-direction: column; gap: 6px">
+                                <button class="btn primario" id="btnSalvarAjustes" style="width: 100%; font-weight: 700">
+                                    💾 Salvar casas_ajustadas.json
+                                </button>
+                                <button class="btn" id="btnExportarGeojson" style="width: 100%">
+                                    🌐 Exportar GeoJSON ajustado
+                                </button>
+                                <div style="display: flex; gap: 6px">
+                                    <button class="btn" id="btnImportarAjustes" style="flex: 1">📂 Importar JSON / GeoJSON</button>
+                                    <input
+                                        type="file"
+                                        id="inputImportar"
+                                        accept=".json,.geojson,application/json,application/geo+json"
+                                        style="display: none"
+                                    />
+                                    <button class="btn" id="btnRestaurarMenu" style="flex: 1">↺ Restaurar ▾</button>
+                                </div>
+                                <div
+                                    id="menuRestaurar"
+                                    style="
+                                        display: none;
+                                        flex-direction: column;
+                                        gap: 4px;
+                                        background: var(--surface);
+                                        padding: 8px;
+                                        border-radius: 6px;
+                                        border: 1px solid var(--border-strong);
+                                    "
+                                >
+                                    <button class="btn" id="btnRestaurarSel" style="font-size: 11px; padding: 4px 6px; text-align: left">
+                                        ↺ Restaurar selecionadas
+                                    </button>
+                                    <button class="btn" id="btnRestaurarQuarteirao" style="font-size: 11px; padding: 4px 6px; text-align: left">
+                                        🏘️ Restaurar quarteirão da seleção
+                                    </button>
+                                    <button class="btn" id="btnRestaurarTodas" style="font-size: 11px; padding: 4px 6px; text-align: left; color: var(--warn)">
+                                        ⚠️ Restaurar todas ao original
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="nota" style="font-size: 11px; line-height: 1.45; margin-top: 10px">
+                                <b>Dicas:</b> Clique seleciona · Shift/Ctrl adiciona · Arrastar em área vazia seleciona em bloco · Botão direito/Espaço move o mapa.
+                            </p>
+                        </div>
+
+                        <section class="panel-section">
+                            <h3>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" /></svg>
+                                Configuração do mapa
+                            </h3>
+
+                            <label class="field-label">Base do mapa</label>
+                            <div class="seg" id="segBase" role="group" aria-label="Mapa de fundo">
+                                <button data-v="sat" aria-pressed="true">Satélite</button>
+                                <button data-v="ruas" aria-pressed="false">Ruas</button>
+                                <button data-v="limpo" aria-pressed="false">Limpo</button>
+                            </div>
+
+                            <label class="field-label" style="margin-top: 14px">Posição dos domicílios</label>
+                            <div class="seg" id="segPos" role="group" aria-label="Posição das casas">
+                                <button data-v="real" aria-pressed="false">Coordenada real</button>
+                                <button data-v="uniforme" aria-pressed="true">Lotes iguais</button>
+                            </div>
+                            <p class="nota" id="notaPos" style="margin-top: 6px">
+                                Cada face dividida em lotes de largura igual, no tamanho e alinhamento padronizados.
+                            </p>
+
+                            <label class="field-label" style="margin-top: 14px">Cor dos domicílios</label>
+                            <div class="seg" id="segCor" role="group" aria-label="Critério de cor">
+                                <button data-v="verde" aria-pressed="true">Verde</button>
+                                <button data-v="quadra" aria-pressed="false">Quarteirão</button>
+                                <button data-v="face" aria-pressed="false">Face</button>
+                                <button data-v="rua" aria-pressed="false">Rua</button>
+                            </div>
+                        </section>
+
+                        <section class="panel-section">
+                            <h3>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+                                Indicadores de saúde
+                            </h3>
+                            <p class="nota" id="tituloIndicadores" style="margin-bottom: 10px">
                                 Indicadores de Saúde (Dados Reais — CSV)
                             </p>
                             <div
@@ -520,23 +367,28 @@
                                 id="segFonteDados"
                                 role="group"
                                 aria-label="Fonte dos dados de saúde"
-                                style="margin-bottom: 10px"
+                                style="margin-bottom: 12px"
                             >
-                                <button data-v="real" aria-pressed="true">
-                                    🏥 Dados Reais
-                                </button>
-                                <button data-v="demo" aria-pressed="false">
-                                    🧪 Demonstração
-                                </button>
+                                <button data-v="real" aria-pressed="true">🏥 Dados Reais</button>
+                                <button data-v="demo" aria-pressed="false">🧪 Demonstração</button>
                             </div>
-                            <div class="caixa-importar-csv">
+
+                            <div class="upload-zone" id="uploadZoneCsv">
+                                <div class="upload-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                        <polyline points="14 2 14 8 20 8" />
+                                        <line x1="12" y1="18" x2="12" y2="12" />
+                                        <polyline points="9 15 12 12 15 15" />
+                                    </svg>
+                                </div>
                                 <button
                                     type="button"
-                                    class="btn btn-csv-upload"
+                                    class="btn-upload-link"
                                     id="btnImportarCsv"
                                     title="Selecione ou arraste arquivos .csv do e-SUS APS para atualizar o mapa com dados reais"
                                 >
-                                    📄 Importar CSV(s) de Pacientes
+                                    Importar CSV(s) de Pacientes
                                 </button>
                                 <input
                                     type="file"
@@ -545,374 +397,310 @@
                                     multiple
                                     style="display: none"
                                 />
-                                <span class="dica-drop-csv">
-                                    Dica: você também pode <b>arrastar</b> os arquivos <code>.csv</code> para dentro da janela.
-                                </span>
+                                <p>Arraste aqui ou <span>selecione arquivos</span></p>
+                                <span class="upload-sub">e-SUS APS · .csv</span>
+                            </div>
+
+                            <div class="indicator-heading">
+                                <span>GRUPOS DE ACOMPANHAMENTO</span>
+                                <span class="mono" id="totalGruposInd">15</span>
+                            </div>
+
+                            <div class="indicator-list">
+                                <button class="btn-indicador" data-ind="hiperdia" onclick="aplicarIndicador('hiperdia', '#800080')">
+                                    <span class="indicator-dot" style="background:#800080"></span>
+                                    <span class="ind-nome">Hiperdia</span>
+                                    <span class="indicator-count" data-ind-count="hiperdia">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="recem_nascida" onclick="aplicarIndicador('recem_nascida', '#FFB6C1')">
+                                    <span class="indicator-dot" style="background:#FFB6C1"></span>
+                                    <span class="ind-nome">Criança recém-nascida</span>
+                                    <span class="indicator-count" data-ind-count="recem_nascida">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="saude_mental" onclick="aplicarIndicador('saude_mental', '#FFFF00')">
+                                    <span class="indicator-dot" style="background:#EAB308"></span>
+                                    <span class="ind-nome">Saúde mental</span>
+                                    <span class="indicator-count" data-ind-count="saude_mental">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="hipertensao" onclick="aplicarIndicador('hipertensao', '#FF0000')">
+                                    <span class="indicator-dot" style="background:#EF4444"></span>
+                                    <span class="ind-nome">Hipertensão arterial</span>
+                                    <span class="indicator-count" data-ind-count="hipertensao">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="acamados" onclick="aplicarIndicador('acamados', '#333333')">
+                                    <span class="indicator-dot" style="background:#475569"></span>
+                                    <span class="ind-nome">Acamados</span>
+                                    <span class="indicator-count" data-ind-count="acamados">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="tuberculose" onclick="aplicarIndicador('tuberculose', '#8B4513')">
+                                    <span class="indicator-dot" style="background:#8B4513"></span>
+                                    <span class="ind-nome">Tuberculose</span>
+                                    <span class="indicator-count" data-ind-count="tuberculose">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="gestantes" onclick="aplicarIndicador('gestantes', '#FFA500')">
+                                    <span class="indicator-dot" style="background:#F97316"></span>
+                                    <span class="ind-nome">Gestantes</span>
+                                    <span class="indicator-count" data-ind-count="gestantes">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="menor_2_anos" onclick="aplicarIndicador('menor_2_anos', '#0077FF')">
+                                    <span class="indicator-dot" style="background:#0077FF"></span>
+                                    <span class="ind-nome">Criança &lt; 2 anos</span>
+                                    <span class="indicator-count" data-ind-count="menor_2_anos">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="bolsa_familia" onclick="aplicarIndicador('bolsa_familia', '#00FF00')">
+                                    <span class="indicator-dot" style="background:#22C55E"></span>
+                                    <span class="ind-nome">Bolsa Família (Ver regra)</span>
+                                    <span class="indicator-count" data-ind-count="bolsa_familia">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="idosos" onclick="aplicarIndicador('idosos', '#000080')">
+                                    <span class="indicator-dot" style="background:#1D4ED8"></span>
+                                    <span class="ind-nome">Idosos 60+</span>
+                                    <span class="indicator-count" data-ind-count="idosos">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="risco_sanitario" onclick="aplicarIndicador('risco_sanitario', '#000000')">
+                                    <span class="indicator-dot" style="background:#111827"></span>
+                                    <span class="ind-nome">Risco epidem. e sanitário</span>
+                                    <span class="indicator-count" data-ind-count="risco_sanitario">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="vacina_atrasada" onclick="aplicarIndicador('vacina_atrasada', '#DC143C')">
+                                    <span class="indicator-dot" style="background:#DC143C"></span>
+                                    <span class="ind-nome">Vacina atrasada</span>
+                                    <span class="indicator-count" data-ind-count="vacina_atrasada">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="cancer_colo_utero" onclick="aplicarIndicador('cancer_colo_utero', '#FF69B4')">
+                                    <span class="indicator-dot" style="background:#FF69B4"></span>
+                                    <span class="ind-nome">Rastreio câncer colo do útero</span>
+                                    <span class="indicator-count" data-ind-count="cancer_colo_utero">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="cancer_mama" onclick="aplicarIndicador('cancer_mama', '#C71585')">
+                                    <span class="indicator-dot" style="background:#C71585"></span>
+                                    <span class="ind-nome">Rastreio câncer de mama</span>
+                                    <span class="indicator-count" data-ind-count="cancer_mama">0</span>
+                                </button>
+                                <button class="btn-indicador" data-ind="saude_sexual_juvenil" onclick="aplicarIndicador('saude_sexual_juvenil', '#00CED1')">
+                                    <span class="indicator-dot" style="background:#00CED1"></span>
+                                    <span class="ind-nome">HPV / saúde sexual e reprodutiva</span>
+                                    <span class="indicator-count" data-ind-count="saude_sexual_juvenil">0</span>
+                                </button>
                             </div>
 
                             <div
-                                style="
-                                    display: flex;
-                                    flex-direction: column;
-                                    gap: 8px;
-                                "
+                                id="filtrosDinamicosCsv"
+                                class="filtros-dinamicos-csv"
+                                style="display: none"
+                            ></div>
+
+                            <button
+                                class="btn btn-limpar-filtro"
+                                onclick="limparIndicadores()"
                             >
-                                <!-- Cada botão chama a função aplicarIndicador passando o nome e a cor -->
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="hiperdia"
-                                    onclick="
-                                        aplicarIndicador('hiperdia', '#800080')
-                                    "
-                                >
-                                    🟣 Hiperdia
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="recem_nascida"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'recem_nascida',
-                                            '#FFB6C1',
-                                        )
-                                    "
-                                >
-                                    🌸 Criança recém-nascida
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="saude_mental"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'saude_mental',
-                                            '#FFD700',
-                                        )
-                                    "
-                                >
-                                    🟡 Saúde mental
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="hipertensao"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'hipertensao',
-                                            '#FF0000',
-                                        )
-                                    "
-                                >
-                                    🔴 Hipertensão arterial
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="acamados"
-                                    onclick="
-                                        aplicarIndicador('acamados', '#696969')
-                                    "
-                                >
-                                    ⚫ Acamados
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="tuberculose"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'tuberculose',
-                                            '#8B4513',
-                                        )
-                                    "
-                                >
-                                    🟤 Tuberculose
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="gestantes"
-                                    onclick="
-                                        aplicarIndicador('gestantes', '#FFA500')
-                                    "
-                                >
-                                    🟠 Gestantes
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="menor_2_anos"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'menor_2_anos',
-                                            '#87CEFA',
-                                        )
-                                    "
-                                >
-                                    🔵 Criança &lt; 2 anos
-                                </button>
+                                ↺ Limpar Filtro / Voltar ao Normal
+                            </button>
+                        </section>
 
-                                <!-- Botão Bolsa Família com Tooltip explicando a regra -->
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="bolsa_familia"
-                                    title="Famílias que precisam ter peso, altura e vacinas acompanhados semestralmente"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'bolsa_familia',
-                                            '#228B22',
-                                        )
-                                    "
-                                >
-                                    🟢 Bolsa Família (Ver regra)
-                                </button>
-
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="idosos"
-                                    onclick="
-                                        aplicarIndicador('idosos', '#00008B')
-                                    "
-                                >
-                                    🧿 Idosos 60+
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="risco_sanitario"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'risco_sanitario',
-                                            '#000000',
-                                        )
-                                    "
-                                >
-                                    ⬛ Risco epidem. e sanitário
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="vacina_atrasada"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'vacina_atrasada',
-                                            '#8B0000',
-                                        )
-                                    "
-                                >
-                                    🩸 Vacina atrasada
-                                </button>
-
-                                <!-- Prevenção oncológica e saúde reprodutiva -->
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="cancer_colo_utero"
-                                    title="Mulheres e homens trans, 25 a 64 anos"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'cancer_colo_utero',
-                                            '#C71585',
-                                        )
-                                    "
-                                >
-                                    🎗️ Rastreio câncer colo do útero
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="cancer_mama"
-                                    title="Mulheres e homens trans, 50 a 69 anos"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'cancer_mama',
-                                            '#FF1493',
-                                        )
-                                    "
-                                >
-                                    🎀 Rastreio câncer de mama
-                                </button>
-                                <button
-                                    class="btn-indicador"
-                                    data-ind="saude_sexual_juvenil"
-                                    title="Vacina HPV (meninas de 9 a 14 anos) e atendimento em saúde sexual e reprodutiva (14 a 69 anos)"
-                                    onclick="
-                                        aplicarIndicador(
-                                            'saude_sexual_juvenil',
-                                            '#20B2AA',
-                                        )
-                                    "
-                                >
-                                    🛡️ HPV / saúde sexual e reprodutiva
-                                </button>
-
-                                <div
-                                    id="filtrosDinamicosCsv"
-                                    class="filtros-dinamicos-csv"
-                                    style="display: none"
-                                ></div>
-
-                                <hr
-                                    style="
-                                        border: 0;
-                                        border-top: 1px solid var(--border);
-                                        margin: 5px 0;
-                                    "
+                        <section class="panel-section">
+                            <h3>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
+                                Camadas do território
+                            </h3>
+                            <label class="layer-row"><input type="checkbox" id="ckCasas" checked /> Casas (polígonos)</label>
+                            <label class="layer-row"><input type="checkbox" id="ckOutros" checked /> Outros usos (comércio, obra)</label>
+                            <label class="layer-row"><input type="checkbox" id="ckPontos" /> Ponto original do CNEFE</label>
+                            <label class="layer-row"><input type="checkbox" id="ckContorno" /> Contorno do quarteirão</label>
+                            <label class="layer-row"><input type="checkbox" id="ckRotulos" /> Rótulo dos quarteirões</label>
+                            <div class="slider">
+                                <div class="lin">
+                                    <label for="rgOpac">Opacidade dos domicílios</label>
+                                    <span class="mono" id="vOpac">80%</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    class="opacity-slider"
+                                    id="rgOpac"
+                                    min="15"
+                                    max="100"
+                                    step="5"
+                                    value="80"
                                 />
-                                <button
-                                    class="btn-indicador"
-                                    onclick="limparIndicadores()"
-                                >
-                                    ❌ Limpar Filtro / Voltar ao Normal
-                                </button>
                             </div>
-                        </div>
-                        <div id="legenda"></div>
+                        </section>
                     </div>
 
-                    <div class="grupo">
-                        <h2>Camadas</h2>
-                        <label class="check"
-                            ><input type="checkbox" id="ckCasas" checked />
-                            Casas (polígonos)</label
-                        >
-                        <label class="check"
-                            ><input type="checkbox" id="ckPontos" /> Ponto
-                            original do CNEFE</label
-                        >
-                        <label class="check"
-                            ><input type="checkbox" id="ckOutros" checked />
-                            Outros usos (comércio, obra)</label
-                        >
-                        <label class="check"
-                            ><input type="checkbox" id="ckContorno" /> Contorno
-                            do quarteirão</label
-                        >
-                        <label class="check"
-                            ><input type="checkbox" id="ckRotulos" /> Rótulo dos
-                            quarteirões</label
-                        >
-                        <div class="slider">
-                            <div class="lin">
-                                <label for="rgOpac"
-                                    >Opacidade do preenchimento</label
-                                ><span class="mono" id="vOpac">80%</span>
-                            </div>
-                            <input
-                                type="range"
-                                id="rgOpac"
-                                min="15"
-                                max="100"
-                                step="5"
-                                value="80"
-                            />
-                        </div>
+                    <div class="sidebar-footer">
+                        <span>Base territorial · CNEFE / IBGE 2022</span>
                     </div>
-
-                    <hr />
-
-                    <div class="grupo">
-                        <h2>Buscar endereço</h2>
-                        <input
-                            type="search"
-                            id="busca"
-                            placeholder="Ex.: Juruviara 24475, ou só Bacurau"
-                            autocomplete="off"
-                        />
-                        <div class="nota" id="resBusca">
-                            Digite a rua e, se quiser, o número.
-                        </div>
-                    </div>
-
-                    <hr />
-                    <p class="nota">
-                        <b>Como as casas são posicionadas.</b> Cada polígono é
-                        um domicílio real do CNEFE/IBGE 2022, desenhado na
-                        coordenada registrada em campo. A largura e o
-                        alinhamento vêm do eixo da face da quadra, e a casa se
-                        projeta da testada para o interior do quarteirão.
-                        Endereços com coordenada repetida são distribuídos ao
-                        longo da face para que nenhuma casa fique escondida — o
-                        total desenhado é sempre igual ao total de domicílios
-                        cadastrados.
-                    </p>
                 </aside>
 
-                <div class="mapa-wrap">
-                    <div id="map"></div>
-                    <button
-                        type="button"
-                        class="painel-flutuante btn-toggle-painel"
-                        id="btnTogglePainel"
-                        aria-expanded="true"
-                        aria-label="Recolher barra lateral de configurações"
-                        title="Recolher barra lateral de configurações"
-                    >
-                        <span class="ico-toggle" aria-hidden="true">◀</span>
-                        <span class="txt-toggle">Recolher painel</span>
-                    </button>
-                    <canvas
-                        id="canvasNumeracao"
-                        style="
-                            position: absolute;
-                            top: 0;
-                            left: 0;
-                            width: 100%;
-                            height: 100%;
-                            pointer-events: none;
-                            z-index: 450;
-                        "
-                    ></canvas>
-                    <div
-                        id="menuContextoMapa"
-                        class="menu-contexto"
-                        style="display: none"
-                    ></div>
-                    <div
-                        id="marqueeBox"
-                        class="marcador-selecao-box"
-                        style="display: none"
-                    ></div>
-                    <div
-                        id="barraFlutuanteSelecao"
-                        class="barra-flutuante-selecao"
-                        style="display: none"
-                    ></div>
-                    <div
-                        id="bannerPreviewQuarteirao"
-                        class="banner-preview-quarteirao"
-                        style="display: none"
-                    >
-                        <span id="previewQuarteiraoTexto"
-                            >Pré-visualização do Quarteirão Padronizado</span
-                        >
-                        <div style="display: flex; gap: 8px">
+                <main class="map-workspace mapa-wrap">
+                    <div class="workspace-heading">
+                        <div class="workspace-heading-left">
                             <button
-                                class="btn primario"
-                                id="btnConfirmarQuarteirao"
-                                style="padding: 4px 10px; font-weight: 700"
+                                type="button"
+                                class="btn-icone-sm"
+                                id="btnExpandirPainel"
+                                style="display: none"
+                                title="Expandir painel lateral"
+                                aria-label="Expandir painel lateral"
                             >
-                                ✓ Confirmar
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                                    <path d="M9 3v18M13 9l3 3-3 3" />
+                                </svg>
                             </button>
-                            <button
-                                class="btn"
-                                id="btnCancelarQuarteirao"
-                                style="padding: 4px 10px"
-                            >
-                                ✕ Cancelar
-                            </button>
+                            <div>
+                                <div class="eyebrow">ATENÇÃO PRIMÁRIA À SAÚDE</div>
+                                <h2>Visão do território</h2>
+                                <p>Residencial Salvação <span>/</span> Santarém, Pará</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn primario" id="btnImportarRapido">
+                            + Importar dados
+                        </button>
+                    </div>
+
+                    <div class="summary-strip">
+                        <div class="summary-card">
+                            <span class="summary-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
+                            </span>
+                            <div>
+                                <span>Domicílios no território</span>
+                                <strong id="sumCasas">—</strong>
+                                <small>Base CNEFE</small>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <span class="summary-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                            </span>
+                            <div>
+                                <span>Moradores na análise</span>
+                                <strong id="sumMoradores">0</strong>
+                                <small id="sumMoradoresSub">Aguardando CSV</small>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <span class="summary-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
+                            </span>
+                            <div>
+                                <span id="sumIndLabel">Grupos de acompanhamento</span>
+                                <strong id="sumIndValor">15</strong>
+                                <small id="sumIndSub">Indicadores de saúde</small>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <span class="summary-icon" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2" /><line x1="9" y1="22" x2="9" y2="12" /><line x1="15" y1="22" x2="15" y2="12" /><line x1="9" y1="6" x2="9.01" y2="6" /><line x1="15" y1="6" x2="15.01" y2="6" /></svg>
+                            </span>
+                            <div>
+                                <span>Outros usos</span>
+                                <strong id="sumOutros">—</strong>
+                                <small>Comércio e serviços</small>
+                            </div>
                         </div>
                     </div>
-                    <div class="painel-flutuante" id="dica">
-                        Clique em uma casa para ver endereço, quadra, face e
-                        ordem na face.
-                    </div>
-                    <div class="painel-flutuante" id="status">Carregando…</div>
-                    <div id="carregando">
-                        <div class="miolo">
-                            <div class="spin"></div>
-                            <div class="esqueleto"><i></i></div>
-                            <p class="nota">
-                                Carregando 2.800 domicílios do Residencial
-                                Salvação…
-                            </p>
+
+                    <div class="map-frame">
+                        <div id="map"></div>
+                        <canvas
+                            id="canvasNumeracao"
+                            style="
+                                position: absolute;
+                                top: 0;
+                                left: 0;
+                                width: 100%;
+                                height: 100%;
+                                pointer-events: none;
+                                z-index: 450;
+                            "
+                        ></canvas>
+                        <div id="menuContextoMapa" class="menu-contexto" style="display: none"></div>
+                        <div id="marqueeBox" class="marcador-selecao-box" style="display: none"></div>
+                        <div id="barraFlutuanteSelecao" class="barra-flutuante-selecao" style="display: none"></div>
+                        <div id="bannerPreviewQuarteirao" class="banner-preview-quarteirao" style="display: none">
+                            <span id="previewQuarteiraoTexto">Pré-visualização do Quarteirão Padronizado</span>
+                            <div style="display: flex; gap: 8px">
+                                <button class="btn primario" id="btnConfirmarQuarteirao" style="padding: 4px 10px; font-weight: 700">✓ Confirmar</button>
+                                <button class="btn" id="btnCancelarQuarteirao" style="padding: 4px 10px">✕ Cancelar</button>
+                            </div>
+                        </div>
+
+                        <div class="map-top-controls">
+                            <div class="map-search">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8" />
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                </svg>
+                                <input
+                                    type="search"
+                                    id="busca"
+                                    aria-label="Buscar endereço"
+                                    placeholder="Buscar rua ou número (ex.: Juruviara 24475)…"
+                                    autocomplete="off"
+                                />
+                                <button
+                                    type="button"
+                                    id="btnLimparBusca"
+                                    class="btn-clear-search"
+                                    style="display: none"
+                                    aria-label="Limpar busca"
+                                    title="Limpar busca"
+                                >
+                                    ✕
+                                </button>
+                                <div class="search-results" id="resBusca" style="display: none"></div>
+                            </div>
+
+                            <div class="map-source" id="mapSourceBadge">
+                                <span class="status-dot"></span>
+                                <span id="mapSourceLabel">Dados reais · CSV</span>
+                            </div>
+                        </div>
+
+                        <div class="filter-chip" id="filterChip" style="display: none">
+                            <span class="status-dot" id="filterChipDot"></span>
+                            <span id="filterChipNome">—</span>
+                            <strong class="mono" id="filterChipQtd">0</strong>
+                            <button type="button" id="btnLimparChip" aria-label="Remover indicador" title="Remover filtro">✕</button>
+                        </div>
+
+                        <div class="map-zoom" aria-label="Controles de zoom">
+                            <button type="button" id="btnZoomIn" title="Aproximar mapa" aria-label="Aproximar mapa">+</button>
+                            <button type="button" id="btnZoomOut" title="Afastar mapa" aria-label="Afastar mapa">−</button>
+                            <span class="zoom-sep"></span>
+                            <button type="button" id="btnZoomReset" title="Centralizar território" aria-label="Centralizar território">⌖</button>
+                        </div>
+
+                        <div class="map-legend" id="legenda"></div>
+
+                        <div id="carregando">
+                            <div class="miolo">
+                                <div class="spin"></div>
+                                <div class="esqueleto"><i></i></div>
+                                <p class="nota">
+                                    Carregando domicílios do Residencial Salvação…
+                                </p>
+                            </div>
                         </div>
                     </div>
-                </div>
+
+                    <footer class="map-status">
+                        <span>
+                            <span class="status-dot"></span>
+                            <span id="status">Carregando…</span>
+                        </span>
+                        <span class="map-status-coords">
+                            Santarém / PA
+                            <span class="status-divider"></span>
+                            SIRGAS 2000 / WGS 84
+                        </span>
+                    </footer>
+                </main>
             </div>
 
             <section
-                class="pagina-planilha"
+                class="pagina-planilha residents-page"
                 id="paginaPlanilha"
                 style="display: none"
                 aria-label="Planilha de moradores"
@@ -952,7 +740,7 @@
                 <div class="planilha-barra-info" id="planilhaResumo">
                     Carregando moradores…
                 </div>
-                <div class="planilha-tabela-wrap">
+                <div class="planilha-tabela-wrap table-scroll">
                     <table class="planilha-tabela">
                         <thead>
                             <tr>

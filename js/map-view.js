@@ -206,6 +206,8 @@ export function montar(gj) {
     $("kpiQuadras").textContent = E.quadras.length;
     $("kpiFaces").textContent = setFaces.size;
     $("kpiOutros").textContent = E.outros.length;
+    if ($("sumCasas")) $("sumCasas").textContent = E.casas.length.toLocaleString("pt-BR");
+    if ($("sumOutros")) $("sumOutros").textContent = E.outros.length.toLocaleString("pt-BR");
 
     desenharLegenda();
     desenhar();
@@ -281,6 +283,7 @@ export function aplicarFonteDados(modo, silencioso = false) {
         });
         pintar();
     }
+    atualizarResumoTerritorio();
 
     if (!silencioso) {
         if (E.indicador) {
@@ -359,6 +362,62 @@ export function estilo(f) {
     };
 }
 
+export function atualizarResumoTerritorio() {
+    let totalMoradores = 0;
+    const contagens = new Map();
+    for (const f of E.casas) {
+        const p = f.properties;
+        totalMoradores += (p._moradoresCache || []).length;
+        for (const id of p.indicadores_mock || []) {
+            contagens.set(id, (contagens.get(id) || 0) + 1);
+        }
+    }
+
+    document.querySelectorAll("[data-ind-count]").forEach((el) => {
+        const id = el.getAttribute("data-ind-count");
+        el.textContent = (contagens.get(id) || 0).toLocaleString("pt-BR");
+    });
+
+    const totalGrupos = 15 + (E.dadosReaisAtivos ? (E.filtrosDinamicos || []).length : 0);
+    if ($("totalGruposInd")) $("totalGruposInd").textContent = totalGrupos;
+
+    if ($("sumMoradores")) {
+        $("sumMoradores").textContent = totalMoradores.toLocaleString("pt-BR");
+    }
+    if ($("sumMoradoresSub")) {
+        $("sumMoradoresSub").textContent = E.dadosReaisAtivos
+            ? E.arquivosCsvImportados.length
+                ? `${E.arquivosCsvImportados.length} CSV(s) importado(s)`
+                : "Aguardando CSV"
+            : "Amostra demonstrativa";
+    }
+    if ($("mapSourceLabel")) {
+        $("mapSourceLabel").textContent = E.dadosReaisAtivos
+            ? "Dados reais · CSV"
+            : "Dados demonstrativos";
+    }
+
+    const chip = $("filterChip");
+    if (E.indicador) {
+        const info = obterInfoIndicador(E.indicador.nome);
+        const qtd = contagens.get(E.indicador.nome) || 0;
+        if ($("sumIndLabel")) $("sumIndLabel").textContent = info.nome;
+        if ($("sumIndValor")) $("sumIndValor").textContent = qtd.toLocaleString("pt-BR");
+        if ($("sumIndSub")) $("sumIndSub").textContent = "Domicílios com o indicador";
+        if (chip) {
+            chip.style.display = "inline-flex";
+            if ($("filterChipNome")) $("filterChipNome").textContent = info.nome;
+            if ($("filterChipQtd")) $("filterChipQtd").textContent = qtd.toLocaleString("pt-BR");
+            if ($("filterChipDot")) $("filterChipDot").style.background = E.indicador.cor;
+        }
+    } else {
+        if ($("sumIndLabel")) $("sumIndLabel").textContent = "Grupos de acompanhamento";
+        if ($("sumIndValor")) $("sumIndValor").textContent = totalGrupos;
+        if ($("sumIndSub")) $("sumIndSub").textContent = "Indicadores de saúde";
+        if (chip) chip.style.display = "none";
+    }
+}
+
 export function marcarBotaoIndicador(nome) {
     document
         .querySelectorAll(".btn-indicador[data-ind]")
@@ -399,6 +458,7 @@ window.aplicarIndicador = function (nome, cor) {
     ).length;
     const info = obterInfoIndicador(nome);
     const origemTxt = E.dadosReaisAtivos ? "dados reais (CSV)" : "dados fictícios de protótipo";
+    atualizarResumoTerritorio();
     st(
         `<b>${info.nome}</b> — <b>${n}</b> casas com este indicador (${origemTxt}${info.extra}).`,
     );
@@ -408,6 +468,7 @@ window.limparIndicadores = function () {
     E.indicador = null;
     marcarBotaoIndicador(null);
     pintar();
+    atualizarResumoTerritorio();
     st(
         `<b>${E.casas.length.toLocaleString("pt-BR")}</b> casas em ${E.quadras.length} quarteirões.`,
     );
@@ -779,64 +840,103 @@ export function selecionar(idx) {
 
 /* ============ Busca ============ */
 export function initBusca() {
-    $("busca").addEventListener("input", (e) => {
-    const t = e.target.value.trim();
-    if (S.realce) {
-        S.map.removeLayer(S.realce);
-        S.realce = null;
-    }
-    if (t.length < 3) {
-        $("resBusca").textContent =
-            "Digite a rua e, se quiser, o número.";
-        return;
-    }
-    const num = (t.match(/\d+/) || [])[0];
-    const texto = t
-        .replace(/\d+/g, "")
-        .replace(/[,\.]/g, "")
-        .trim()
-        .toUpperCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-    const norm = (s) =>
-        s
+    const inp = $("busca");
+    const res = $("resBusca");
+    const btnLimpar = $("btnLimparBusca");
+    if (!inp || !res) return;
+
+    const limpar = () => {
+        inp.value = "";
+        if (btnLimpar) btnLimpar.style.display = "none";
+        res.style.display = "none";
+        res.innerHTML = "";
+        if (S.realce) {
+            S.map.removeLayer(S.realce);
+            S.realce = null;
+        }
+    };
+
+    if (btnLimpar) btnLimpar.addEventListener("click", limpar);
+
+    inp.addEventListener("input", (e) => {
+        const t = e.target.value.trim();
+        if (btnLimpar) btnLimpar.style.display = t ? "inline-block" : "none";
+        if (S.realce) {
+            S.map.removeLayer(S.realce);
+            S.realce = null;
+        }
+        if (t.length < 3) {
+            res.style.display = "none";
+            res.innerHTML = "";
+            return;
+        }
+        const num = (t.match(/\d+/) || [])[0];
+        const texto = t
+            .replace(/\d+/g, "")
+            .replace(/[,\.]/g, "")
+            .trim()
             .toUpperCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "");
-    let achados = E.casas.filter((f) => {
-        const p = f.properties;
-        const okRua = !texto || norm(p.rua).includes(texto);
-        const okNum = !num || String(p.numero) === num;
-        return okRua && okNum;
-    });
-    if (!achados.length) {
-        $("resBusca").textContent =
-            "Nenhum endereço encontrado.";
-        return;
-    }
-    $("resBusca").innerHTML =
-        `<b>${achados.length}</b> endereço(s). ${achados.length > 60 ? "Refine com o número." : "Destacados em laranja no mapa."}`;
-    const mostrar = achados.slice(0, 400);
-    S.realce = L.geoJSON(
-        { type: "FeatureCollection", features: mostrar },
-        {
-            style: {
-                color: "oklch(62% .19 45)",
-                weight: 2,
-                fillColor: "oklch(70% .18 55)",
-                fillOpacity: 0.95,
+        const norm = (s) =>
+            String(s || "")
+                .toUpperCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+        const achados = E.casas.filter((f) => {
+            const p = f.properties;
+            const okRua = !texto || norm(p.rua).includes(texto);
+            const okNum = !num || String(p.numero) === num;
+            return okRua && okNum;
+        });
+        res.style.display = "flex";
+        if (!achados.length) {
+            res.innerHTML = '<div class="search-result-info">Nenhum endereço encontrado.</div>';
+            return;
+        }
+        const mostrar = achados.slice(0, 400);
+        S.realce = L.geoJSON(
+            { type: "FeatureCollection", features: mostrar },
+            {
+                style: {
+                    color: "oklch(62% .19 45)",
+                    weight: 2,
+                    fillColor: "oklch(70% .18 55)",
+                    fillOpacity: 0.95,
+                },
             },
-        },
-    ).addTo(S.map);
-    S.map.fitBounds(S.realce.getBounds(), {
-        padding: [80, 80],
-        maxZoom: 18,
+        ).addTo(S.map);
+        S.map.fitBounds(S.realce.getBounds(), {
+            padding: [80, 80],
+            maxZoom: 18,
+        });
+        const topo = achados
+            .slice(0, 6)
+            .map((f) => {
+                const p = f.properties;
+                return `<button type="button" class="search-result-btn" data-casa-id="${p.id}">📍 ${p.rua}${p.numero ? ", " + p.numero : ""} · ${p._qn}</button>`;
+            })
+            .join("");
+        res.innerHTML = `<div class="search-result-info"><b>${achados.length}</b> endereço(s) encontrado(s)</div>${topo}`;
+        if (achados.length === 1) {
+            const p = achados[0].properties;
+            st(
+                `<b>${p.rua}, ${p.numero}</b> — quarteirão ${p._qn}, face ${p.face}, ${p.ordem_na_face}ª casa da face.`,
+            );
+        }
     });
-    if (achados.length === 1) {
-        const p = achados[0].properties;
-        st(
-            `<b>${p.rua}, ${p.numero}</b> — quarteirão ${p._qn}, face ${p.face}, ${p.ordem_na_face}ª casa da face.`,
-        );
-    }
-});
+
+    res.addEventListener("click", (e) => {
+        const btn = e.target.closest(".search-result-btn");
+        if (!btn) return;
+        const layer = S.mapaCamadasCasas.get(btn.dataset.casaId);
+        if (layer && S.map) {
+            S.map.fitBounds(layer.getBounds(), {
+                padding: [80, 80],
+                maxZoom: 19,
+            });
+            layer.openPopup();
+        }
+        res.style.display = "none";
+    });
 }
