@@ -1424,6 +1424,10 @@ body.cursor-pan-global *:active {
     cursor: grabbing !important;
 }
 
+body.modo-edicao-ativo .sidebar-scroll > section.panel-section {
+    display: none;
+}
+
 body.modo-edicao-ativo #map {
     cursor: crosshair;
 }

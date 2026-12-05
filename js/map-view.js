@@ -14,7 +14,6 @@ export function initMap() {
         maxZoom: 20,
         maxBoundsViscosity: 0.6,
     }).setView([-2.46, -54.7625], 15);
-    L.control.zoom({ position: "bottomright" }).addTo(S.map);
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(S.map);
 
     const numeracaoPane = S.map.createPane("numeracaoPane");

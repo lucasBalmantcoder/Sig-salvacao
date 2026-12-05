@@ -5,6 +5,17 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.5.2] - 2026-12-05
+
+### Adicionado
+- **Alinhamento magnético estilo Canva (`Shift` + arrastar):** ao arrastar polígonos no Modo Edição segurando `Shift`, exibe linhas-guia vermelhas e ajusta pelas bordas/centros dos lotes visíveis na tela (`js/editor.js`).
+- **Espaçamento horizontal universal e ajuste por referência:** opções no menu do botão direito (`js/editor.js`, `js/spacing.js`) para redefinir o espaçamento horizontal igual em todas as faces (exceto `Auditar`) e alinhar polígonos pela posição horizontal de um polígono de referência.
+- **Documentação atualizada:** [README.md](README.md) revisado com todas as funcionalidades atuais.
+
+### Alterado / Corrigido
+- **Modo Edição focado:** ocultadas as seções de visualização da barra lateral enquanto o Modo de Edição estiver ativo (`css/styles.css`).
+- **Limpeza e code review:** removido o controle de zoom duplicado do Leaflet (`js/map-view.js`) e excluídos arquivos temporários não utilizados (`test_trans_simple.js`, `contornos_bairro.geojson.state` e JSONs intermediários descartados).
+
 ## [1.5.1] - 2026-12-03
 
 ### Adicionado
