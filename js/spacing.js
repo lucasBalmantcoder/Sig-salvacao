@@ -11,6 +11,7 @@ import {
 import { desenharNumeracaoCasas } from "./numbering.js";
 import { salvarSnapshotHistorico, salvarLocalStorage, marcarSalvo } from "./storage.js";
 import { obterIdGrupo, atualizarOverlayEdicao, atualizarUIEdicao } from "./editor.js";
+import { pintar } from "./map-view.js";
 
 // ============ Agrupar em Quarteirão (Formato de Referência) ============
 export function calcularQuarteiraoPadronizado(conjuntoIds) {
@@ -732,49 +733,190 @@ export function padronizarFileirasHorizontais() {
 
     salvarSnapshotHistorico();
 
-    // Padroniza apenas a rotação para 0° mantendo o centro (lng, lat) de cada polígono
-    const halfW = PADRAO_LARGURA_M / 2;
-    const halfD = PADRAO_PROFUNDIDADE_M / 2;
-    let totalPadronizadas = 0;
-
+    // Agrupa casas não auditadas por (quarteirão, face) e nivela cada face para 0° no próprio centro
+    const facesMap = new Map();
     for (const f of alvoCasas) {
         const id = f.properties.id;
         const emAuditoria = Boolean(
             f.properties.auditar || (E.ajustes[id] && E.ajustes[id].auditar),
         );
         if (emAuditoria) continue;
-
         const cM = centroideMetrosLote(f.properties._anelUni);
-        const cantos = [
-            [cM.x - halfW, cM.y - halfD],
-            [cM.x + halfW, cM.y - halfD],
-            [cM.x + halfW, cM.y + halfD],
-            [cM.x - halfW, cM.y + halfD],
-            [cM.x - halfW, cM.y - halfD],
-        ];
-        const novoAnel = cantos.map(([px, py]) => {
-            const ll = L.CRS.EPSG3857.unproject(L.point(px, py));
-            return [Number(ll.lng.toFixed(7)), Number(ll.lat.toFixed(7))];
-        });
-        const cLL = centroide(novoAnel);
-        f.properties._anelUni = novoAnel;
-        if (E.posicao === "uniforme") {
-            f.geometry.coordinates = [novoAnel];
-            f.properties._c = cLL;
-            const layer = S.mapaCamadasCasas.get(id);
-            if (layer) {
-                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
-                layer.redraw();
+        const chaveFace = `${f.properties._qi}|${f.properties.face}`;
+        if (!facesMap.has(chaveFace)) facesMap.set(chaveFace, []);
+        facesMap.get(chaveFace).push({ f, id, x: cM.x, y: cM.y });
+    }
+
+    const halfW = PADRAO_LARGURA_M / 2;
+    const halfD = PADRAO_PROFUNDIDADE_M / 2;
+    let totalPadronizadas = 0;
+
+    for (const itens of facesMap.values()) {
+        if (!itens.length) continue;
+        const my = itens.reduce((s, it) => s + it.y, 0) / itens.length;
+
+        for (const item of itens) {
+            const cantos = [
+                [item.x - halfW, my - halfD],
+                [item.x + halfW, my - halfD],
+                [item.x + halfW, my + halfD],
+                [item.x - halfW, my + halfD],
+                [item.x - halfW, my - halfD],
+            ];
+            const novoAnel = cantos.map(([px, py]) => {
+                const ll = L.CRS.EPSG3857.unproject(L.point(px, py));
+                return [Number(ll.lng.toFixed(7)), Number(ll.lat.toFixed(7))];
+            });
+            const f = item.f;
+            const id = item.id;
+            const cLL = centroide(novoAnel);
+            f.properties._anelUni = novoAnel;
+            if (E.posicao === "uniforme") {
+                f.geometry.coordinates = [novoAnel];
+                f.properties._c = cLL;
+                const layer = S.mapaCamadasCasas.get(id);
+                if (layer) {
+                    layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+                    layer.redraw();
+                }
             }
+            E.ajustes[id] = {
+                lng: Number(cLL[0].toFixed(7)),
+                lat: Number(cLL[1].toFixed(7)),
+                rot_deg: 0,
+                grupo_id: obterIdGrupo(id),
+                coords: novoAnel,
+            };
+            totalPadronizadas++;
         }
-        E.ajustes[id] = {
-            lng: Number(cLL[0].toFixed(7)),
-            lat: Number(cLL[1].toFixed(7)),
-            rot_deg: 0,
-            grupo_id: obterIdGrupo(id),
-            coords: novoAnel,
-        };
-        totalPadronizadas++;
+    }
+
+    invalidarSnapshotEspacamento();
+    marcarSalvo(false);
+    salvarLocalStorage();
+    atualizarOverlayEdicao();
+    atualizarUIEdicao();
+    pintar();
+    desenharNumeracaoCasas();
+    st(
+        `<b>Rotação padronizada (0°):</b> ${totalPadronizadas} polígono(s) nivelado(s) em ${facesMap.size} face(s) (${totalAuditadas} em "Auditar" mantido(s)).`,
+    );
+}
+
+/**
+ * Prepara o snapshot base das faces para o ajuste universal de espaçamento horizontal,
+ * permitindo aumentar e diminuir sem acumular deriva e resetando qualquer espaçamento irregular.
+ */
+export function prepararSnapshotUniversalH() {
+    const facesMap = new Map();
+    let totalAuditadas = 0;
+
+    for (const f of E.casas) {
+        const id = f.properties.id;
+        const emAuditoria = Boolean(
+            f.properties.auditar || (E.ajustes[id] && E.ajustes[id].auditar),
+        );
+        if (emAuditoria) {
+            totalAuditadas++;
+            continue;
+        }
+        const cM = centroideMetrosLote(f.properties._anelUni);
+        const chaveFace = `${f.properties._qi}|${f.properties.face}`;
+        if (!facesMap.has(chaveFace)) facesMap.set(chaveFace, []);
+        facesMap.get(chaveFace).push({ f, id, x: cM.x, y: cM.y });
+    }
+
+    const faces = [];
+    for (const itens of facesMap.values()) {
+        const n = itens.length;
+        if (n < 2) continue;
+        const mx = itens.reduce((s, it) => s + it.x, 0) / n;
+        const my = itens.reduce((s, it) => s + it.y, 0) / n;
+        let sxx = 0, syy = 0, sxy = 0;
+        for (const it of itens) {
+            const dx = it.x - mx;
+            const dy = it.y - my;
+            sxx += dx * dx;
+            syy += dy * dy;
+            sxy += dx * dy;
+        }
+        const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+        let ux = Math.cos(theta);
+        let uy = Math.sin(theta);
+        if (ux < 0 || (Math.abs(ux) < 1e-6 && uy < 0)) {
+            ux = -ux;
+            uy = -uy;
+        }
+        const nx = -uy;
+        const ny = ux;
+        const rotDeg = Number(((Math.atan2(uy, ux) * 180) / Math.PI).toFixed(2));
+        itens.sort((a, b) => (a.x - mx) * ux + (a.y - my) * uy - ((b.x - mx) * ux + (b.y - my) * uy));
+        faces.push({ itens, mx, my, ux, uy, nx, ny, rotDeg });
+    }
+
+    S.snapshotUniversalH = {
+        faces,
+        totalAuditadas,
+        historicoSalvo: false,
+    };
+}
+
+export function aplicarEspacamentoHorizontalUniversal(espacamentoM) {
+    if (!E.casas.length || !S.cCasas) return;
+    const esp = Math.max(0, Math.round((Number(espacamentoM) || 0) * 100) / 100);
+    if (!S.snapshotUniversalH) prepararSnapshotUniversalH();
+    const snap = S.snapshotUniversalH;
+    if (!snap) return;
+
+    if (!snap.historicoSalvo) {
+        salvarSnapshotHistorico();
+        snap.historicoSalvo = true;
+    }
+
+    const halfW = PADRAO_LARGURA_M / 2;
+    const halfD = PADRAO_PROFUNDIDADE_M / 2;
+    const pitch = PADRAO_LARGURA_M + esp;
+    let totalAtualizados = 0;
+
+    for (const fc of snap.faces) {
+        const n = fc.itens.length;
+        fc.itens.forEach((item, k) => {
+            const offset = (k - (n - 1) / 2) * pitch;
+            const hx = fc.mx + offset * fc.ux;
+            const hy = fc.my + offset * fc.uy;
+            const cantos = [
+                [hx - halfW * fc.ux - halfD * fc.nx, hy - halfW * fc.uy - halfD * fc.ny],
+                [hx + halfW * fc.ux - halfD * fc.nx, hy + halfW * fc.uy - halfD * fc.ny],
+                [hx + halfW * fc.ux + halfD * fc.nx, hy + halfW * fc.uy + halfD * fc.ny],
+                [hx - halfW * fc.ux + halfD * fc.nx, hy - halfW * fc.uy + halfD * fc.ny],
+                [hx - halfW * fc.ux - halfD * fc.nx, hy - halfW * fc.uy - halfD * fc.ny],
+            ];
+            const novoAnel = cantos.map(([px, py]) => {
+                const ll = L.CRS.EPSG3857.unproject(L.point(px, py));
+                return [Number(ll.lng.toFixed(7)), Number(ll.lat.toFixed(7))];
+            });
+            const f = item.f;
+            const id = item.id;
+            const cLL = centroide(novoAnel);
+            f.properties._anelUni = novoAnel;
+            if (E.posicao === "uniforme") {
+                f.geometry.coordinates = [novoAnel];
+                f.properties._c = cLL;
+                const layer = S.mapaCamadasCasas.get(id);
+                if (layer) {
+                    layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+                    layer.redraw();
+                }
+            }
+            E.ajustes[id] = {
+                lng: Number(cLL[0].toFixed(7)),
+                lat: Number(cLL[1].toFixed(7)),
+                rot_deg: fc.rotDeg,
+                grupo_id: obterIdGrupo(id),
+                coords: novoAnel,
+            };
+            totalAtualizados++;
+        });
     }
 
     invalidarSnapshotEspacamento();
@@ -785,6 +927,12 @@ export function padronizarFileirasHorizontais() {
     if (S.cCasas) S.cCasas.setStyle((feat) => S.cCasas.options.style(feat));
     desenharNumeracaoCasas();
     st(
-        `<b>Rotação padronizada (0°):</b> ${totalPadronizadas} polígono(s) alinhado(s) no próprio centro (${totalAuditadas} em "Auditar" mantido(s)).`,
+        `<b>Espaçamento universal aplicado:</b> <b>${esp.toFixed(1).replace(".", ",")} m</b> entre ${totalAtualizados} polígonos em ${snap.faces.length} faces (${snap.totalAuditadas} em "Auditar" preservado(s)).`,
     );
+}
+
+export function fecharEspacamentoUniversal() {
+    S.snapshotUniversalH = null;
+    const barra = $("barraEspacamentoUniversal");
+    if (barra) barra.style.display = "none";
 }

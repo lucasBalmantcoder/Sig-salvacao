@@ -2,6 +2,7 @@ import { $ } from "./config.js";
 import { E, S, st } from "./state.js";
 import {
     centroide,
+    centroideMetrosLote,
     calcularCentroideMetros,
     aplicarTranslacaoMetros,
     aplicarRotacaoMetros,
@@ -18,6 +19,9 @@ import {
     iniciarAlinharLinha,
     cancelarPreviewQuarteirao,
     padronizarFileirasHorizontais,
+    prepararSnapshotUniversalH,
+    aplicarEspacamentoHorizontalUniversal,
+    fecharEspacamentoUniversal,
 } from "./spacing.js";
 import {
     salvarSnapshotHistorico,
@@ -216,8 +220,90 @@ export function alternarAuditarSelecionadas() {
     );
 }
 
+export function iniciarAjusteBaseadoEm() {
+    if (!E.selecionadas.size) return;
+    S.aguardandoRefAlinhamento = true;
+    const mapEl = getMapEl();
+    if (mapEl) mapEl.style.cursor = "crosshair";
+    st("🎯 <b>Ajustar baseado em:</b> clique no polígono de referência (ex.: o polígono acima) para alinhar os demais horizontalmente (<b>Esc</b> cancela).");
+}
+
+export function cancelarAjusteBaseadoEm() {
+    if (!S.aguardandoRefAlinhamento) return;
+    S.aguardandoRefAlinhamento = false;
+    const mapEl = getMapEl();
+    if (mapEl) mapEl.style.cursor = "";
+}
+
+export function executarAjusteBaseadoEm(refFeat) {
+    if (!refFeat || !E.selecionadas.size) {
+        cancelarAjusteBaseadoEm();
+        return;
+    }
+    const refId = refFeat.properties.id;
+    const alvoIds = [...E.selecionadas].filter((id) => id !== refId);
+    if (!alvoIds.length) {
+        cancelarAjusteBaseadoEm();
+        st("Selecione ao menos outro polígono além do polígono de referência.");
+        return;
+    }
+
+    const alvoFeats = alvoIds.map((id) => S.mapaCasasPorId.get(id)).filter(Boolean);
+    if (!alvoFeats.length) {
+        cancelarAjusteBaseadoEm();
+        return;
+    }
+
+    const refM = centroideMetrosLote(refFeat.properties._anelUni);
+    const xs = alvoFeats.map((f) => centroideMetrosLote(f.properties._anelUni).x);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const dx = Math.abs(refM.x - minX) <= Math.abs(refM.x - maxX)
+        ? refM.x - minX
+        : refM.x - maxX;
+
+    salvarSnapshotHistorico();
+    for (const f of alvoFeats) {
+        const id = f.properties.id;
+        const novoAnel = aplicarTranslacaoMetros(f.properties._anelUni, dx, 0);
+        const cLL = centroide(novoAnel);
+        f.properties._anelUni = novoAnel;
+        if (E.posicao === "uniforme") {
+            f.geometry.coordinates = [novoAnel];
+            f.properties._c = cLL;
+            const layer = S.mapaCamadasCasas.get(id);
+            if (layer) {
+                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+                layer.redraw();
+            }
+        }
+        const prevRot = (E.ajustes[id] && E.ajustes[id].rot_deg) || 0;
+        E.ajustes[id] = {
+            lng: Number(cLL[0].toFixed(7)),
+            lat: Number(cLL[1].toFixed(7)),
+            rot_deg: prevRot,
+            grupo_id: obterIdGrupo(id),
+            coords: novoAnel,
+        };
+        if (f.properties.auditar) E.ajustes[id].auditar = true;
+    }
+
+    E.selecionadas = new Set(alvoIds);
+    cancelarAjusteBaseadoEm();
+    invalidarSnapshotEspacamento();
+    marcarSalvo(false);
+    salvarLocalStorage();
+    atualizarSelecao();
+    desenharNumeracaoCasas();
+    st(`🎯 <b>${alvoFeats.length}</b> polígono(s) alinhado(s) horizontalmente pela referência <b>${refFeat.properties.numero || refId}</b>.`);
+}
+
 // ============ Interações e Seleção ============
 export function aoClicarCasaModoEdicao(f, e) {
+    if (S.aguardandoRefAlinhamento) {
+        executarAjusteBaseadoEm(f);
+        return;
+    }
     const id = f.properties.id;
     const shift = e.originalEvent && (e.originalEvent.shiftKey || e.originalEvent.ctrlKey);
     if (shift) {
@@ -243,9 +329,58 @@ export function aoClicarCasaModoEdicao(f, e) {
 let arrastoEmAndamento = false;
 let arrastoStartPos = null;
 let arrastoStartCoords = new Map();
+let arrastoBaseSelBBox = null;
+let arrastoSnapTargets = [];
+let arrastoLastDelta = { dx: 0, dy: 0 };
+
+function bboxMetrosAnel(anel) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const c of anel) {
+        const p = L.CRS.EPSG3857.project(L.latLng(c[1], c[0]));
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+    }
+    return { minX, maxX, minY, maxY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
+}
+
+function limparGuiasMagneticas() {
+    if (S.cGuiasMagneticas) S.cGuiasMagneticas.clearLayers();
+}
+
+function desenharGuiasMagneticas(guideX, guideY) {
+    if (!S.map) return;
+    if (!S.cGuiasMagneticas) {
+        S.cGuiasMagneticas = L.layerGroup().addTo(S.map);
+    }
+    S.cGuiasMagneticas.clearLayers();
+    const b = S.map.getBounds().pad(0.5);
+    const estiloGuia = {
+        color: "#ff2d55",
+        weight: 1.5,
+        dashArray: "5 4",
+        opacity: 0.92,
+        interactive: false,
+    };
+    if (guideX !== null) {
+        const p1 = L.CRS.EPSG3857.unproject(L.point(guideX, L.CRS.EPSG3857.project(b.getSouthWest()).y));
+        const p2 = L.CRS.EPSG3857.unproject(L.point(guideX, L.CRS.EPSG3857.project(b.getNorthEast()).y));
+        S.cGuiasMagneticas.addLayer(L.polyline([p1, p2], estiloGuia));
+    }
+    if (guideY !== null) {
+        const p1 = L.CRS.EPSG3857.unproject(L.point(L.CRS.EPSG3857.project(b.getSouthWest()).x, guideY));
+        const p2 = L.CRS.EPSG3857.unproject(L.point(L.CRS.EPSG3857.project(b.getNorthEast()).x, guideY));
+        S.cGuiasMagneticas.addLayer(L.polyline([p1, p2], estiloGuia));
+    }
+}
 
 export function aoMousedownCasaModoEdicao(f, e) {
     if (e.originalEvent.button !== 0) return;
+    if (S.aguardandoRefAlinhamento) {
+        executarAjusteBaseadoEm(f);
+        return;
+    }
     const id = f.properties.id;
     const shift = e.originalEvent.shiftKey || e.originalEvent.ctrlKey;
     if (!E.selecionadas.has(id)) {
@@ -263,11 +398,32 @@ export function aoMousedownCasaModoEdicao(f, e) {
     arrastoEmAndamento = true;
     arrastoStartPos = e.latlng;
     arrastoStartCoords = new Map();
+    arrastoLastDelta = { dx: 0, dy: 0 };
+    let bMinX = Infinity, bMaxX = -Infinity, bMinY = Infinity, bMaxY = -Infinity;
     for (const selId of E.selecionadas) {
         const item = S.mapaCasasPorId.get(selId);
         if (item) {
-            arrastoStartCoords.set(selId, JSON.parse(JSON.stringify(item.properties._anelUni)));
+            const copia = JSON.parse(JSON.stringify(item.properties._anelUni));
+            arrastoStartCoords.set(selId, copia);
+            const bb = bboxMetrosAnel(copia);
+            if (bb.minX < bMinX) bMinX = bb.minX;
+            if (bb.maxX > bMaxX) bMaxX = bb.maxX;
+            if (bb.minY < bMinY) bMinY = bb.minY;
+            if (bb.maxY > bMaxY) bMaxY = bb.maxY;
         }
+    }
+    arrastoBaseSelBBox = Number.isFinite(bMinX)
+        ? { minX: bMinX, maxX: bMaxX, minY: bMinY, maxY: bMaxY }
+        : null;
+    arrastoSnapTargets = [];
+    const viewBounds = S.map ? S.map.getBounds() : null;
+    for (const item of E.casas) {
+        if (E.selecionadas.has(item.properties.id)) continue;
+        if (viewBounds) {
+            const c = item.properties._c;
+            if (!c || !viewBounds.contains([c[1], c[0]])) continue;
+        }
+        arrastoSnapTargets.push(bboxMetrosAnel(item.properties._anelUni));
     }
 }
 
@@ -345,7 +501,8 @@ export function atualizarOverlayEdicao() {
         rotacionandoEmAndamento = true;
         rotCentroMeters = calcularCentroideMetros(feats);
         const centerScreen = S.map.latLngToContainerPoint(centroLatLng);
-        rotStartAngle = Math.atan2(e.originalEvent.clientY - centerScreen.y, e.originalEvent.clientX - centerScreen.x);
+        const ptMouse = S.map.mouseEventToContainerPoint(e.originalEvent);
+        rotStartAngle = Math.atan2(ptMouse.y - centerScreen.y, ptMouse.x - centerScreen.x);
         rotStartCoords = new Map();
         rotDeltaDeg = 0;
         for (const selId of E.selecionadas) {
@@ -663,6 +820,14 @@ export function abrirMenuContexto(e) {
             <span>🧱</span>
             <span>${E.selecionadas.size >= 2 ? "Padronizar rotação 0° (seleção)" : "Padronizar rotação 0° (tudo)"}</span>
         </button>
+        <button class="item-menu-contexto" id="itemMenuEspacamentoUniversal" title="Reseta e define um único espaçamento horizontal igual para todos os polígonos (exceto Auditar)">
+            <span>↔️</span>
+            <span>Espaçamento horizontal universal</span>
+        </button>
+        <button class="item-menu-contexto" id="itemMenuAjustarBaseado" ${!E.selecionadas.size ? "disabled" : ""} title="${!E.selecionadas.size ? 'Selecione os polígonos primeiro' : 'Clique em um polígono de referência para alinhar os demais horizontalmente a ele'}">
+            <span>🎯</span>
+            <span>Ajustar baseado em outro polígono</span>
+        </button>
     `;
 
     menu.style.display = "flex";
@@ -670,8 +835,8 @@ export function abrirMenuContexto(e) {
     let x = e.clientX - rect.left;
     let y = e.clientY - rect.top;
 
-    const menuW = 250;
-    const menuH = 230;
+    const menuW = 265;
+    const menuH = 300;
     if (x + menuW > rect.width) x = Math.max(10, rect.width - menuW - 10);
     if (y + menuH > rect.height) y = Math.max(10, rect.height - menuH - 10);
 
@@ -719,10 +884,54 @@ export function abrirMenuContexto(e) {
             padronizarFileirasHorizontais();
         };
     }
+
+    const btnUniv = $("itemMenuEspacamentoUniversal");
+    if (btnUniv) {
+        btnUniv.onclick = (ev) => {
+            ev.stopPropagation();
+            fecharMenuContexto();
+            prepararSnapshotUniversalH();
+            const barra = $("barraEspacamentoUniversal");
+            if (barra) barra.style.display = "flex";
+        };
+    }
+
+    const btnBaseado = $("itemMenuAjustarBaseado");
+    if (btnBaseado && E.selecionadas.size) {
+        btnBaseado.onclick = (ev) => {
+            ev.stopPropagation();
+            fecharMenuContexto();
+            iniciarAjusteBaseadoEm();
+        };
+    }
+}
+
+function initBarraEspacamentoUniversal() {
+    const inp = $("inpUnivEspH");
+    if (!inp) return;
+    const aplicarDeInput = (delta = 0) => {
+        const atual = parseFloat(String(inp.value || "1").replace(",", ".")) || 0;
+        const novo = Math.max(0, Math.round((atual + delta) * 10) / 10);
+        inp.value = novo.toFixed(1);
+        aplicarEspacamentoHorizontalUniversal(novo);
+    };
+    if ($("btnUnivEspM05")) $("btnUnivEspM05").addEventListener("click", () => aplicarDeInput(-0.5));
+    if ($("btnUnivEspM01")) $("btnUnivEspM01").addEventListener("click", () => aplicarDeInput(-0.1));
+    if ($("btnUnivEspP01")) $("btnUnivEspP01").addEventListener("click", () => aplicarDeInput(0.1));
+    if ($("btnUnivEspP05")) $("btnUnivEspP05").addEventListener("click", () => aplicarDeInput(0.5));
+    if ($("btnUnivEspAplicar")) {
+        $("btnUnivEspAplicar").addEventListener("click", () => {
+            aplicarDeInput(0);
+            fecharEspacamentoUniversal();
+        });
+    }
+    inp.addEventListener("change", () => aplicarDeInput(0));
+    if ($("btnUnivEspFechar")) $("btnUnivEspFechar").addEventListener("click", fecharEspacamentoUniversal);
 }
 
 export function initEditorEvents() {
     const mapEl = getMapEl();
+    initBarraEspacamentoUniversal();
 
 // Previne autoscroll no botão do meio
 window.addEventListener("auxclick", (e) => {
@@ -747,7 +956,7 @@ mapEl.addEventListener("mousedown", (e) => {
     }
 
     // Seleção por retângulo em área vazia (botão esquerdo)
-    if (E.modoEdicao && E.ferramentaEdicao === "selecionar" && e.button === 0 && !arrastoEmAndamento && !rotacionandoEmAndamento) {
+    if (E.modoEdicao && E.ferramentaEdicao === "selecionar" && e.button === 0 && !arrastoEmAndamento && !rotacionandoEmAndamento && !S.aguardandoRefAlinhamento) {
         if (e.target.closest(".leaflet-interactive") || e.target.closest(".barra-flutuante-selecao") || e.target.closest(".banner-preview-quarteirao") || e.target.closest(".leaflet-control") || e.target.closest(".menu-contexto")) {
             return;
         }
@@ -771,13 +980,68 @@ window.addEventListener("mousemove", (e) => {
         return;
     }
 
-    // Arrastando casas
+    // Arrastando casas (com imã magnético estilo Canva ao segurar Shift)
     if (arrastoEmAndamento && arrastoStartPos) {
         const curLatLng = S.map.mouseEventToLatLng(e);
         const pStart = L.CRS.EPSG3857.project(arrastoStartPos);
         const pCur = L.CRS.EPSG3857.project(curLatLng);
-        const dx = pCur.x - pStart.x;
-        const dy = pCur.y - pStart.y;
+        let dx = pCur.x - pStart.x;
+        let dy = pCur.y - pStart.y;
+
+        let guideX = null;
+        let guideY = null;
+        if (e.shiftKey && arrastoBaseSelBBox && arrastoSnapTargets.length) {
+            const zoom = S.map ? S.map.getZoom() : 17;
+            const tolM = Math.max(1.8, Math.min(8.0, 14 * (156543.03 / Math.pow(2, zoom))));
+            const sMinX = arrastoBaseSelBBox.minX + dx;
+            const sMaxX = arrastoBaseSelBBox.maxX + dx;
+            const sCx = (sMinX + sMaxX) / 2;
+            const sMinY = arrastoBaseSelBBox.minY + dy;
+            const sMaxY = arrastoBaseSelBBox.maxY + dy;
+            const sCy = (sMinY + sMaxY) / 2;
+
+            let bestAbsX = tolM;
+            let bestSnapDx = 0;
+            let bestAbsY = tolM;
+            let bestSnapDy = 0;
+
+            const selXs = [sMinX, sMaxX, sCx];
+            const selYs = [sMinY, sMaxY, sCy];
+
+            for (const t of arrastoSnapTargets) {
+                const tXs = [t.minX, t.maxX, t.cx];
+                for (const sx of selXs) {
+                    for (const tx of tXs) {
+                        const diff = tx - sx;
+                        const abs = Math.abs(diff);
+                        if (abs < bestAbsX) {
+                            bestAbsX = abs;
+                            bestSnapDx = diff;
+                            guideX = tx;
+                        }
+                    }
+                }
+                const tYs = [t.minY, t.maxY, t.cy];
+                for (const sy of selYs) {
+                    for (const ty of tYs) {
+                        const diff = ty - sy;
+                        const abs = Math.abs(diff);
+                        if (abs < bestAbsY) {
+                            bestAbsY = abs;
+                            bestSnapDy = diff;
+                            guideY = ty;
+                        }
+                    }
+                }
+            }
+            if (guideX !== null) dx += bestSnapDx;
+            if (guideY !== null) dy += bestSnapDy;
+            desenharGuiasMagneticas(guideX, guideY);
+        } else {
+            limparGuiasMagneticas();
+        }
+
+        arrastoLastDelta = { dx, dy };
 
         for (const selId of E.selecionadas) {
             const startRing = arrastoStartCoords.get(selId);
@@ -803,7 +1067,8 @@ window.addEventListener("mousemove", (e) => {
     if (rotacionandoEmAndamento && rotCentroMeters) {
         const centroLatLng = L.CRS.EPSG3857.unproject(L.point(rotCentroMeters.x, rotCentroMeters.y));
         const centerScreen = S.map.latLngToContainerPoint(centroLatLng);
-        const curAngle = Math.atan2(e.clientY - centerScreen.y, e.clientX - centerScreen.x);
+        const ptMouse = S.map.mouseEventToContainerPoint(e);
+        const curAngle = Math.atan2(ptMouse.y - centerScreen.y, ptMouse.x - centerScreen.x);
         let deltaRad = curAngle - rotStartAngle;
 
         if (e.shiftKey) {
@@ -865,12 +1130,10 @@ window.addEventListener("mouseup", (e) => {
     // Fim do arrasto de casas
     if (arrastoEmAndamento) {
         arrastoEmAndamento = false;
+        limparGuiasMagneticas();
         if (arrastoStartPos) {
-            const curLatLng = S.map.mouseEventToLatLng(e);
-            const pStart = L.CRS.EPSG3857.project(arrastoStartPos);
-            const pCur = L.CRS.EPSG3857.project(curLatLng);
-            const dx = pCur.x - pStart.x;
-            const dy = pCur.y - pStart.y;
+            const dx = arrastoLastDelta.dx;
+            const dy = arrastoLastDelta.dy;
             if (Math.hypot(dx, dy) > 0.3) {
                 salvarSnapshotHistorico();
                 for (const selId of E.selecionadas) {
@@ -1027,6 +1290,11 @@ window.addEventListener("mouseup", (e) => {
         }
         if (e.key === "Escape") {
             fecharMenuContexto();
+            if (S.aguardandoRefAlinhamento) {
+                cancelarAjusteBaseadoEm();
+                st("Ajuste baseado em referência cancelado.");
+                return;
+            }
             if (S.previewAcaoAtiva || S.previewQuarteiraoAtivo) {
                 cancelarPreviewAcao();
                 return;
