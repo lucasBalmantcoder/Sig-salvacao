@@ -684,6 +684,36 @@ button {
     width: 24px;
 }
 
+.map-workspace.resumo-recolhido > .summary-strip {
+    display: none;
+}
+
+.btn-alca-resumo {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 550;
+    width: 54px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+    color: var(--ink-2);
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 9px 9px;
+    box-shadow: var(--shadow);
+    transition: background 0.15s, color 0.15s, height 0.15s;
+}
+
+.btn-alca-resumo:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+    height: 24px;
+}
+
 .workspace-heading {
     display: flex;
     align-items: center;

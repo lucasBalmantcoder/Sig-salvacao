@@ -219,6 +219,29 @@ if (btnTogglePainel) {
     btnTogglePainel.addEventListener("click", alternarPainelLateral);
 }
 
+const btnToggleResumo = $("btnToggleResumo");
+if (btnToggleResumo) {
+    btnToggleResumo.addEventListener("click", () => {
+        const ws = document.querySelector(".map-workspace");
+        if (!ws) return;
+        const estaRecolhido = ws.classList.toggle("resumo-recolhido");
+        btnToggleResumo.setAttribute("aria-expanded", String(!estaRecolhido));
+        const texto = estaRecolhido ? "Expandir painel de resumo" : "Recolher painel de resumo";
+        btnToggleResumo.setAttribute("title", texto);
+        btnToggleResumo.setAttribute("aria-label", texto);
+        const seta = $("icoResumoSeta");
+        if (seta) {
+            seta.setAttribute("points", estaRecolhido ? "6 9 12 15 18 9" : "18 15 12 9 6 15");
+        }
+        setTimeout(() => {
+            if (S.map) S.map.invalidateSize();
+            if (typeof desenharNumeracaoCasas === "function") {
+                desenharNumeracaoCasas();
+            }
+        }, 50);
+    });
+}
+
 if ($("btnZoomIn")) {
     $("btnZoomIn").addEventListener("click", () => {
         if (S.map) S.map.zoomIn();

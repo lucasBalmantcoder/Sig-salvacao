@@ -210,9 +210,41 @@ function htmlCelulaFichas(fichas) {
         .join("");
 }
 
-export function renderizarTabelaPlanilha() {
+const TAMANHO_LOTE_PLANILHA = 150;
+let limitePlanilhaAtual = TAMANHO_LOTE_PLANILHA;
+
+function htmlLinhaPlanilha(r) {
+    return `<tr>
+        <td class="col-nome"><strong>${esc(r.nome)}</strong></td>
+        <td class="mono">${esc(r.idadeTxt)}</td>
+        <td class="mono">${esc(r.nascimento)}</td>
+        <td>${esc(r.sexo)}</td>
+        <td>${esc(r.raca)}</td>
+        <td>${esc(r.relacao)}</td>
+        <td>
+            <button type="button" class="link-casa-mapa" data-casa-id="${esc(r.casaId)}" title="Localizar casa no mapa">
+                ${esc(r.endereco)}
+            </button>
+        </td>
+        <td class="mono">${esc(r.cep)}</td>
+        <td class="mono">${esc(r.quadra)} · F${esc(r.face)} · #${esc(r.ordemFace)}</td>
+        <td>
+            ${
+                r.indicadoresNomes.length
+                    ? r.indicadoresNomes
+                          .map((n) => `<span class="pl-tag-ind">${esc(n)}</span>`)
+                          .join("")
+                    : '<span class="selo-seminfo">—</span>'
+            }
+        </td>
+        <td class="col-fichas">${htmlCelulaFichas(r.fichas)}</td>
+    </tr>`;
+}
+
+export function renderizarTabelaPlanilha(manterLimite = false) {
     const tbody = $("planilhaBody");
     if (!tbody) return;
+    if (!manterLimite) limitePlanilhaAtual = TAMANHO_LOTE_PLANILHA;
 
     const badgeFonte = $("planilhaFonteBadge");
     if (badgeFonte) {
@@ -226,11 +258,11 @@ export function renderizarTabelaPlanilha() {
     const linhas = coletarLinhasFiltradas();
     const casasUnicas = new Set(linhas.map((r) => r.casaId));
     const resumo = $("planilhaResumo");
-    if (resumo) {
-        resumo.textContent = `${linhas.length.toLocaleString("pt-BR")} morador(es) em ${casasUnicas.size.toLocaleString("pt-BR")} domicílio(s) · ordem alfabética (A–Z)`;
-    }
 
     if (!linhas.length) {
+        if (resumo) {
+            resumo.textContent = "0 moradores encontrados";
+        }
         const msgVazia =
             E.fonteDados === "real" && !E.arquivosCsvImportados.length
                 ? "Nenhum arquivo CSV de pacientes foi importado ainda. Volte ao mapa e importe os arquivos .csv no modo Dados Reais (ou alterne para Demonstração)."
@@ -239,38 +271,26 @@ export function renderizarTabelaPlanilha() {
         return;
     }
 
-    tbody.innerHTML = linhas
-        .map(
-            (r) => `<tr>
-                <td class="col-nome"><strong>${esc(r.nome)}</strong></td>
-                <td class="mono">${esc(r.idadeTxt)}</td>
-                <td class="mono">${esc(r.nascimento)}</td>
-                <td>${esc(r.sexo)}</td>
-                <td>${esc(r.raca)}</td>
-                <td>${esc(r.relacao)}</td>
-                <td>
-                    <button type="button" class="link-casa-mapa" data-casa-id="${esc(r.casaId)}" title="Localizar casa no mapa">
-                        ${esc(r.endereco)}
-                    </button>
-                </td>
-                <td class="mono">${esc(r.cep)}</td>
-                <td class="mono">${esc(r.quadra)} · F${esc(r.face)} · #${esc(r.ordemFace)}</td>
-                <td>
-                    ${
-                        r.indicadoresNomes.length
-                            ? r.indicadoresNomes
-                                  .map(
-                                      (n) =>
-                                          `<span class="pl-tag-ind">${esc(n)}</span>`,
-                                  )
-                                  .join("")
-                            : '<span class="selo-seminfo">—</span>'
-                    }
-                </td>
-                <td class="col-fichas">${htmlCelulaFichas(r.fichas)}</td>
-            </tr>`,
-        )
-        .join("");
+    const visiveis = linhas.slice(0, limitePlanilhaAtual);
+    if (resumo) {
+        resumo.textContent =
+            visiveis.length < linhas.length
+                ? `Exibindo ${visiveis.length.toLocaleString("pt-BR")} de ${linhas.length.toLocaleString("pt-BR")} morador(es) em ${casasUnicas.size.toLocaleString("pt-BR")} domicílio(s) · ordem alfabética (A–Z)`
+                : `${linhas.length.toLocaleString("pt-BR")} morador(es) em ${casasUnicas.size.toLocaleString("pt-BR")} domicílio(s) · ordem alfabética (A–Z)`;
+    }
+
+    const htmlLinhas = visiveis.map(htmlLinhaPlanilha).join("");
+    const falta = linhas.length - visiveis.length;
+    const htmlMais =
+        falta > 0
+            ? `<tr><td colspan="11" style="text-align:center;padding:16px">
+                <button type="button" class="btn" id="btnMaisPlanilha">
+                    Carregar +${Math.min(TAMANHO_LOTE_PLANILHA, falta)} moradores (restam ${falta.toLocaleString("pt-BR")})
+                </button>
+              </td></tr>`
+            : "";
+
+    tbody.innerHTML = htmlLinhas + htmlMais;
 }
 
 function escCsv(val) {
@@ -376,10 +396,16 @@ export function initPaginaPlanilha() {
     if (btnVoltar) btnVoltar.addEventListener("click", fecharPaginaPlanilha);
 
     const sel = $("filtroIndicadorPlanilha");
-    if (sel) sel.addEventListener("change", renderizarTabelaPlanilha);
+    if (sel) sel.addEventListener("change", () => renderizarTabelaPlanilha(false));
 
     const busca = $("buscaPlanilha");
-    if (busca) busca.addEventListener("input", renderizarTabelaPlanilha);
+    if (busca) {
+        let timerBusca = null;
+        busca.addEventListener("input", () => {
+            clearTimeout(timerBusca);
+            timerBusca = setTimeout(() => renderizarTabelaPlanilha(false), 120);
+        });
+    }
 
     const btnExp = $("btnExportarPlanilhaCsv");
     if (btnExp) btnExp.addEventListener("click", exportarPlanilhaCsv);
@@ -387,6 +413,11 @@ export function initPaginaPlanilha() {
     const tbody = $("planilhaBody");
     if (tbody) {
         tbody.addEventListener("click", (e) => {
+            if (e.target && e.target.id === "btnMaisPlanilha") {
+                limitePlanilhaAtual += TAMANHO_LOTE_PLANILHA;
+                renderizarTabelaPlanilha(true);
+                return;
+            }
             const btnCasa = e.target.closest(".link-casa-mapa");
             if (!btnCasa) return;
             const casaId = btnCasa.dataset.casaId;

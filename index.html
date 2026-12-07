@@ -481,7 +481,7 @@
                                 Camadas do território
                             </h3>
                             <label class="layer-row"><input type="checkbox" id="ckCasas" checked /> Casas (polígonos)</label>
-                            <label class="layer-row"><input type="checkbox" id="ckOutros" checked /> Outros usos (comércio, obra)</label>
+                            <label class="layer-row"><input type="checkbox" id="ckOutros" /> Outros usos (comércio, obra)</label>
                             <label class="layer-row"><input type="checkbox" id="ckPontos" /> Ponto original do CNEFE</label>
                             <label class="layer-row"><input type="checkbox" id="ckContorno" /> Contorno do quarteirão</label>
                             <label class="layer-row"><input type="checkbox" id="ckRotulos" /> Rótulo dos quarteirões</label>
@@ -565,6 +565,18 @@
                     </div>
 
                     <div class="map-frame">
+                        <button
+                            type="button"
+                            class="btn-alca-resumo"
+                            id="btnToggleResumo"
+                            aria-expanded="true"
+                            aria-label="Recolher faixa de resumo"
+                            title="Recolher painel de resumo"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline id="icoResumoSeta" points="18 15 12 9 6 15" />
+                            </svg>
+                        </button>
                         <div id="map"></div>
                         <canvas
                             id="canvasNumeracao"
