@@ -94,6 +94,10 @@ export function desenharNumeracaoCasas() {
     const rotulosDesenhados = [];
 
     for (const f of E.casas) {
+        const emAud = Boolean(
+            f.properties.auditar || (E.ajustes && E.ajustes[f.properties.id] && E.ajustes[f.properties.id].auditar),
+        );
+        if (emAud && !E.mostrarAuditadas) continue;
         const num = f.properties.numero;
         if (!num) continue;
 

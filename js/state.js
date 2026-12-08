@@ -17,6 +17,7 @@ export const E = {
     arquivosCsvImportados: [],
     casaSelecionadaId: null,
     numeracaoCasas: localStorage.getItem(CHAVE_LS_NUM) === "true",
+    mostrarAuditadas: false,
     modoEdicao: false,
     ferramentaEdicao: "selecionar",
     selecionadas: new Set(),

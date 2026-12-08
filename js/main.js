@@ -118,6 +118,7 @@ segmento("segPos", (v) => {
     "ckOutros",
     "ckContorno",
     "ckRotulos",
+    "ckAuditadas",
 ].forEach((id) =>
     $(id).addEventListener("change", sincronizarCamadas),
 );

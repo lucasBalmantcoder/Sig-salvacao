@@ -311,6 +311,15 @@ export function estilo(f) {
     const emAuditoria = Boolean(
         p.auditar || (E.ajustes && E.ajustes[p.id] && E.ajustes[p.id].auditar),
     );
+    if (emAuditoria && !E.mostrarAuditadas) {
+        return {
+            color: "transparent",
+            weight: 0,
+            opacity: 0,
+            fillColor: "transparent",
+            fillOpacity: 0,
+        };
+    }
     if (E.modoEdicao) {
         const estaSel = E.selecionadas.has(p.id);
         const temAjuste = !!(E.ajustes && E.ajustes[p.id]);
@@ -517,6 +526,9 @@ export function desenhar() {
                 });
                 l.on("mouseover", () => {
                     if (S.segurandoEspaco || S.panMeioAtivo) return;
+                    const p = f.properties;
+                    const emAud = Boolean(p.auditar || (E.ajustes && E.ajustes[p.id] && E.ajustes[p.id].auditar));
+                    if (emAud && !E.mostrarAuditadas) return;
                     if (!E.modoEdicao) {
                         l.setStyle({
                             weight: 2,
@@ -532,6 +544,9 @@ export function desenhar() {
                 });
                 l.on("mousedown", (e) => {
                     if (S.segurandoEspaco || S.panMeioAtivo) return;
+                    const p = f.properties;
+                    const emAud = Boolean(p.auditar || (E.ajustes && E.ajustes[p.id] && E.ajustes[p.id].auditar));
+                    if (emAud && !E.mostrarAuditadas) return;
                     if (E.modoEdicao && E.ferramentaEdicao === "selecionar" && e.originalEvent && e.originalEvent.button === 0) {
                         L.DomEvent.stopPropagation(e);
                         aoMousedownCasaModoEdicao(f, e);
@@ -539,6 +554,9 @@ export function desenhar() {
                 });
                 l.on("click", (e) => {
                     if (S.segurandoEspaco || S.panMeioAtivo) return;
+                    const p = f.properties;
+                    const emAud = Boolean(p.auditar || (E.ajustes && E.ajustes[p.id] && E.ajustes[p.id].auditar));
+                    if (emAud && !E.mostrarAuditadas) return;
                     if (E.modoEdicao) {
                         L.DomEvent.stopPropagation(e);
                         S.map.closePopup();
@@ -692,6 +710,8 @@ export function selecionarCasa(f) {
 }
 
 export function sincronizarCamadas() {
+    const ckAud = $("ckAuditadas");
+    if (ckAud) E.mostrarAuditadas = ckAud.checked;
     const p = [
         [S.cCasas, "ckCasas"],
         [S.cPontos, "ckPontos"],
@@ -704,6 +724,10 @@ export function sincronizarCamadas() {
         const on = $(id).checked;
         if (on && !S.map.hasLayer(c)) c.addTo(S.map);
         if (!on && S.map.hasLayer(c)) S.map.removeLayer(c);
+    }
+    pintar();
+    if (typeof desenharNumeracaoCasas === "function") {
+        desenharNumeracaoCasas();
     }
     if (
         S.cCasas &&

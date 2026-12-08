@@ -5,6 +5,16 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.5.3] - 2026-12-07
+
+### Adicionado
+- **Filtro de casas auditadas:** adicionado o checkbox `#ckAuditadas` (`Casas auditadas (casos especiais)`) em **Camadas do território**, iniciando desmarcado por padrão para ocultar lotes auditados (visual, numeração e interação) até que o usuário opte por exibi-los (`js/map-view.js`, `js/numbering.js`, `js/state.js`).
+- **Faixa de resumo recolhível:** adicionada a alça `#btnToggleResumo` no topo central do mapa para recolher e expandir `.summary-strip` (`index.html`, `css/styles.css`, `js/main.js`).
+
+### Alterado / Corrigido
+- **Planilha de moradores:** adicionada renderização progressiva em lotes de 150 registros (`TAMANHO_LOTE_PLANILHA`) e debounce na busca para evitar travamentos ao abrir a tabela sem filtro ativo (`js/residents-table.js`).
+- **Camada Outros usos:** iniciada desmarcada por padrão ao abrir o aplicativo (`index.html`).
+
 ## [1.5.2] - 2026-12-05
 
 ### Adicionado
