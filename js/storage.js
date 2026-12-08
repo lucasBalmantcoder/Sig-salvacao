@@ -10,6 +10,7 @@ import {
 import { E, S, st } from "./state.js";
 import { centroide } from "./geometry.js";
 import { desenharNumeracaoCasas } from "./numbering.js";
+import { sincronizarCamadasRuasComAjustes } from "./streets.js";
 import { invalidarSnapshotEspacamento, cancelarPreviewQuarteirao } from "./spacing.js";
 import { obterIdGrupo, obterGrupo, desagrupar, atualizarOverlayEdicao, atualizarUIEdicao } from "./editor.js";
 import { pintar } from "./map-view.js";
@@ -22,6 +23,7 @@ import { pintar } from "./map-view.js";
 export function salvarSnapshotHistorico() {
     S.undoStack.push({
         ajustes: JSON.parse(JSON.stringify(E.ajustes)),
+        ruasAjustes: JSON.parse(JSON.stringify(E.ruasAjustes || {})),
         grupos: JSON.parse(JSON.stringify(E.grupos)),
         selecionadas: Array.from(E.selecionadas)
     });
@@ -41,6 +43,7 @@ export function desfazer() {
     if (S.undoStack.length === 0) return;
     S.redoStack.push({
         ajustes: JSON.parse(JSON.stringify(E.ajustes)),
+        ruasAjustes: JSON.parse(JSON.stringify(E.ruasAjustes || {})),
         grupos: JSON.parse(JSON.stringify(E.grupos)),
         selecionadas: Array.from(E.selecionadas)
     });
@@ -55,6 +58,7 @@ export function refazer() {
     if (S.redoStack.length === 0) return;
     S.undoStack.push({
         ajustes: JSON.parse(JSON.stringify(E.ajustes)),
+        ruasAjustes: JSON.parse(JSON.stringify(E.ruasAjustes || {})),
         grupos: JSON.parse(JSON.stringify(E.grupos)),
         selecionadas: Array.from(E.selecionadas)
     });
@@ -65,12 +69,76 @@ export function refazer() {
     st("Ação refeita.");
 }
 
+function criarFeatureNovoPoligono(id, ajust) {
+    const coords = JSON.parse(JSON.stringify(ajust.coords));
+    const larg = Number(ajust.largura_m) || PADRAO_LARGURA_M;
+    const prof = Number(ajust.profundidade_m) || PADRAO_PROFUNDIDADE_M;
+    const props = {
+        id,
+        tipo: "domicilio",
+        novo_poligono: true,
+        largura_m: larg,
+        largura_uniforme_m: larg,
+        profundidade_m: prof,
+        rot_deg: Number(ajust.rot_deg || 0),
+        grupo_id: ajust.grupo_id || null,
+        rua: "NOVA CASA",
+        numero: "",
+        quadra: "NOVA",
+        setor: "NOVO",
+        face: 1,
+        _anelUni: JSON.parse(JSON.stringify(coords)),
+        _anelUniBase: JSON.parse(JSON.stringify(coords)),
+        _c: centroide(coords),
+        _indicadoresReal: [],
+        _moradoresReal: [],
+        _moradoresCache: [],
+        indicadores_mock: [],
+    };
+    if (ajust.auditar) props.auditar = true;
+    return {
+        type: "Feature",
+        properties: props,
+        geometry: {
+            type: "Polygon",
+            coordinates: [coords],
+        },
+    };
+}
+
 export function aplicarSnapshot(snapshot) {
     cancelarPreviewQuarteirao();
     invalidarSnapshotEspacamento();
     E.ajustes = JSON.parse(JSON.stringify(snapshot.ajustes || {}));
+    E.ruasAjustes = JSON.parse(JSON.stringify(snapshot.ruasAjustes || {}));
     E.grupos = JSON.parse(JSON.stringify(snapshot.grupos || []));
     E.selecionadas = new Set(snapshot.selecionadas || []);
+
+    // Remove polígonos criados manualmente que não existem mais neste snapshot (ex: desfazer criação)
+    const idsRemover = new Set();
+    for (const f of E.casas) {
+        const id = f.properties.id;
+        if (f.properties.novo_poligono && !(E.ajustes[id] && E.ajustes[id].novo_poligono)) {
+            idsRemover.add(id);
+            S.mapaCasasPorId.delete(id);
+            const layer = S.mapaCamadasCasas.get(id);
+            if (layer && S.cCasas) S.cCasas.removeLayer(layer);
+            S.mapaCamadasCasas.delete(id);
+        }
+    }
+    if (idsRemover.size > 0) {
+        E.casas = E.casas.filter((f) => !idsRemover.has(f.properties.id));
+    }
+
+    // Recria polígonos criados manualmente presentes no snapshot mas ausentes em E.casas (ex: refazer/carregar)
+    for (const [id, ajust] of Object.entries(E.ajustes)) {
+        if (ajust && ajust.novo_poligono && Array.isArray(ajust.coords) && !S.mapaCasasPorId.has(id)) {
+            const novaFeat = criarFeatureNovoPoligono(id, ajust);
+            E.casas.push(novaFeat);
+            S.mapaCasasPorId.set(id, novaFeat);
+            if (S.cCasas) S.cCasas.addData(novaFeat);
+        }
+    }
 
     for (const f of E.casas) {
         const id = f.properties.id;
@@ -78,6 +146,12 @@ export function aplicarSnapshot(snapshot) {
             f.properties.auditar = true;
         } else {
             delete f.properties.auditar;
+        }
+        if (E.ajustes[id] && E.ajustes[id].largura_m !== undefined) {
+            f.properties.largura_m = E.ajustes[id].largura_m;
+        }
+        if (E.ajustes[id] && E.ajustes[id].profundidade_m !== undefined) {
+            f.properties.profundidade_m = E.ajustes[id].profundidade_m;
         }
         if (E.ajustes[id] && E.ajustes[id].coords) {
             f.properties._anelUni = JSON.parse(JSON.stringify(E.ajustes[id].coords));
@@ -94,11 +168,18 @@ export function aplicarSnapshot(snapshot) {
             }
         }
     }
+    const totalStr = E.casas.length.toLocaleString("pt-BR");
+    const kpiCasas = $("kpiCasas");
+    if (kpiCasas) kpiCasas.textContent = totalStr;
+    const sumCasas = $("sumCasas");
+    if (sumCasas) sumCasas.textContent = totalStr;
+
     atualizarOverlayEdicao();
     atualizarUIEdicao();
     atualizarBotoesHistorico();
     pintar();
     if (typeof desenharNumeracaoCasas === "function") desenharNumeracaoCasas();
+    if (typeof sincronizarCamadasRuasComAjustes === "function") sincronizarCamadasRuasComAjustes();
 }
 
 // ============ Restauração ============
@@ -176,6 +257,8 @@ export function restaurarTodas() {
     if (!confirm("Restaurar todas as casas para o padrão original? Esta ação remove todas as edições manuais.")) return;
     salvarSnapshotHistorico();
     E.ajustes = {};
+    E.ruasAjustes = {};
+    E.ruaSelecionadaId = null;
     E.grupos = [];
     for (const f of E.casas) {
         f.properties._anelUni = JSON.parse(JSON.stringify(f.properties._anelUniBase));
@@ -269,7 +352,8 @@ export function converterGeoJsonParaSnapshot(geojson) {
         }
         const id = p.id;
         const orig = S.mapaCasasPorId.get(id);
-        if (!orig) continue;
+        const ehNovo = Boolean(p.novo_poligono);
+        if (!orig && !ehNovo) continue;
 
         const coords = g.coordinates[0].map((pt) => [Number(pt[0].toFixed(7)), Number(pt[1].toFixed(7))]);
         const rotDeg = Number(p.rot_deg || 0);
@@ -281,8 +365,8 @@ export function converterGeoJsonParaSnapshot(geojson) {
             gruposMap.get(grupoId).push(id);
         }
 
-        const mudouPos = !aneisIguais(coords, orig.properties._anelUniBase);
-        if (mudouPos || rotDeg !== 0 || grupoId || auditar) {
+        const mudouPos = orig ? !aneisIguais(coords, orig.properties._anelUniBase) : true;
+        if (ehNovo || mudouPos || rotDeg !== 0 || grupoId || auditar) {
             const cLL = centroide(coords);
             ajustes[id] = {
                 lng: Number(cLL[0].toFixed(7)),
@@ -292,6 +376,11 @@ export function converterGeoJsonParaSnapshot(geojson) {
                 coords,
             };
             if (auditar) ajustes[id].auditar = true;
+            if (ehNovo) {
+                ajustes[id].novo_poligono = true;
+                ajustes[id].largura_m = Number(p.largura_m) || PADRAO_LARGURA_M;
+                ajustes[id].profundidade_m = Number(p.profundidade_m) || PADRAO_PROFUNDIDADE_M;
+            }
         }
     }
 
@@ -313,9 +402,10 @@ export function importarDadosArquivo(json, nomeArquivo = "") {
     let snapshot = null;
     if (json && json.type === "FeatureCollection" && Array.isArray(json.features)) {
         snapshot = converterGeoJsonParaSnapshot(json);
-    } else if (json && (json.ajustes || json.grupos)) {
+    } else if (json && (json.ajustes || json.grupos || json.ruasAjustes)) {
         snapshot = {
             ajustes: json.ajustes || {},
+            ruasAjustes: json.ruasAjustes || {},
             grupos: json.grupos || [],
         };
     }
@@ -350,6 +440,7 @@ export function salvarLocalStorage() {
         total_ajustadas: Object.keys(E.ajustes).length,
         grupos: E.grupos,
         ajustes: E.ajustes,
+        ruasAjustes: E.ruasAjustes || {},
     };
     idbSet(LOCAL_STORAGE_KEY, payload);
     try {
@@ -401,6 +492,7 @@ export async function salvarArquivoAjustes() {
         total_ajustadas: Object.keys(E.ajustes).length,
         grupos: E.grupos,
         ajustes: E.ajustes,
+        ruasAjustes: E.ruasAjustes || {},
     };
     const jsonStr = JSON.stringify(payload, null, 2);
     let gravou = false;
@@ -501,7 +593,7 @@ export async function carregarAjustesIniciais() {
                 escolhido = localData;
             }
 
-            if (escolhido && (Object.keys(escolhido.ajustes || {}).length > 0 || (escolhido.grupos || []).length > 0)) {
+            if (escolhido && (Object.keys(escolhido.ajustes || {}).length > 0 || Object.keys(escolhido.ruasAjustes || {}).length > 0 || (escolhido.grupos || []).length > 0)) {
                 aplicarSnapshot(escolhido);
                 let nomeImp = "";
                 try {

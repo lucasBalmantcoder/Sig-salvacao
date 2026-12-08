@@ -5,6 +5,16 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.6.0] - 2026-12-08
+
+### Adicionado
+- **Criação e edição de polígonos:** opção **`➕ Criar novo polígono`** no menu de contexto do Modo de Edição (que alterna para **`✏️ Editar polígono`** quando 1 polígono está selecionado), barra de dimensões em metros (`#barraCriarPoligono`) e alças nos 4 cantos (`.alca-canto-icone`) para redimensionar arrastando os cantos (`index.html`, `css/styles.css`, `js/editor.js`, `js/storage.js`).
+- **Linhas e nomes das ruas no estilo Google Maps:** geração de vias retas por logradouro (`gerarGeometriasRuas()`) com rótulos rotacionados e sem sobreposição em `#canvasRuas`, além do controle `#ckRuas` em **Camadas do território** (`js/streets.js`, `js/map-view.js`, `js/main.js`, `index.html`, `sw.js`).
+- **Edição de posição e rotação das ruas:** seleção direta das vias no Modo de Edição (`ruasHitPane`), arrasto, rotação pela alça/botões, ajuste de extremidades, restauração e persistência em `E.ruasAjustes` (`js/streets.js`, `js/editor.js`, `js/storage.js`, `js/state.js`).
+
+### Corrigido
+- **Persistência de novos polígonos e ajustes de ruas:** preservação de `novo_poligono`, `largura_m`, `profundidade_m` e `auditar` ao mover/rotacionar polígonos (`montarAjusteCasa()`) e preservação de `ruasAjustes` ao importar arquivos `.json` (`js/editor.js`, `js/storage.js`).
+
 ## [1.5.3] - 2026-12-07
 
 ### Adicionado

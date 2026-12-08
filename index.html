@@ -45,7 +45,7 @@
                     <div class="brand-copy">
                         <div class="brand-title-row">
                             <h1>SIG Salvação</h1>
-                            <span class="versao-app version" id="appVersao">v1.5.3</span>
+                            <span class="versao-app version" id="appVersao">v1.6.0</span>
                         </div>
                         <p>
                             Residencial Salvação <span>· Santarém / PA</span>
@@ -481,6 +481,7 @@
                                 Camadas do território
                             </h3>
                             <label class="layer-row"><input type="checkbox" id="ckCasas" checked /> Casas (polígonos)</label>
+                            <label class="layer-row"><input type="checkbox" id="ckRuas" checked /> Ruas e nomes (vias)</label>
                             <label class="layer-row"><input type="checkbox" id="ckOutros" /> Outros usos (comércio, obra)</label>
                             <label class="layer-row"><input type="checkbox" id="ckPontos" /> Ponto original do CNEFE</label>
                             <label class="layer-row"><input type="checkbox" id="ckContorno" /> Contorno do quarteirão</label>
@@ -580,6 +581,18 @@
                         </button>
                         <div id="map"></div>
                         <canvas
+                            id="canvasRuas"
+                            style="
+                                position: absolute;
+                                top: 0;
+                                left: 0;
+                                width: 100%;
+                                height: 100%;
+                                pointer-events: none;
+                                z-index: 445;
+                            "
+                        ></canvas>
+                        <canvas
                             id="canvasNumeracao"
                             style="
                                 position: absolute;
@@ -621,6 +634,36 @@
                             </div>
                             <button type="button" class="btn primario" id="btnUnivEspAplicar" style="padding: 4px 10px; font-size: 11px">✓ Aplicar</button>
                             <button type="button" class="btn" id="btnUnivEspFechar" style="padding: 4px 8px; font-size: 11px">✕</button>
+                        </div>
+                        <div id="barraCriarPoligono" class="banner-preview-quarteirao" style="display: none; gap: 10px; flex-wrap: wrap">
+                            <span id="lblBarraPoligono" style="font-weight: 700; font-size: 12px">➕ Novo polígono:</span>
+                            <label style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px">
+                                Largura
+                                <input
+                                    type="number"
+                                    id="inpNovoPolyLargura"
+                                    value="8.0"
+                                    min="2"
+                                    max="100"
+                                    step="0.5"
+                                    style="width: 58px; text-align: center; padding: 3px 4px; font-size: 12px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); color: var(--ink)"
+                                />
+                                m
+                            </label>
+                            <label style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px">
+                                Profundidade
+                                <input
+                                    type="number"
+                                    id="inpNovoPolyProf"
+                                    value="16.0"
+                                    min="2"
+                                    max="100"
+                                    step="0.5"
+                                    style="width: 58px; text-align: center; padding: 3px 4px; font-size: 12px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); color: var(--ink)"
+                                />
+                                m
+                            </label>
+                            <button type="button" class="btn primario" id="btnNovoPolyConcluir" style="padding: 4px 10px; font-size: 11px">✓ Concluir</button>
                         </div>
 
                         <div class="map-top-controls">

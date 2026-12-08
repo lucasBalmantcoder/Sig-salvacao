@@ -4,6 +4,7 @@ import { initModalMoradores } from "./health-mock.js";
 import { initCsvImporter } from "./csv-importer.js";
 import { initPaginaPlanilha } from "./residents-table.js";
 import { ocultarNumeracaoCanvas, desenharNumeracaoCasas } from "./numbering.js";
+import { ocultarNomesRuasCanvas, desenharNomesRuas } from "./streets.js";
 import {
     iniciarAgrupamentoQuarteirao,
     confirmarAgrupamentoQuarteirao,
@@ -76,11 +77,17 @@ S.map.on("zoomstart zoomanim", () => {
     if (typeof ocultarNumeracaoCanvas === "function") {
         ocultarNumeracaoCanvas();
     }
+    if (typeof ocultarNomesRuasCanvas === "function") {
+        ocultarNomesRuasCanvas();
+    }
 });
 
 S.map.on("move", () => {
     if (!S.map._animatingZoom && typeof desenharNumeracaoCasas === "function") {
         desenharNumeracaoCasas();
+    }
+    if (!S.map._animatingZoom && typeof desenharNomesRuas === "function") {
+        desenharNomesRuas();
     }
 });
 
@@ -88,7 +95,10 @@ S.map.on("zoomend moveend viewreset resize", () => {
     if (typeof desenharNumeracaoCasas === "function") {
         desenharNumeracaoCasas();
     }
-    if (E.modoEdicao && E.selecionadas.size > 0) {
+    if (typeof desenharNomesRuas === "function") {
+        desenharNomesRuas();
+    }
+    if (E.modoEdicao && (E.selecionadas.size > 0 || E.ruaSelecionadaId)) {
         atualizarOverlayEdicao();
     }
 });
@@ -114,6 +124,7 @@ segmento("segPos", (v) => {
 });
 [
     "ckCasas",
+    "ckRuas",
     "ckPontos",
     "ckOutros",
     "ckContorno",

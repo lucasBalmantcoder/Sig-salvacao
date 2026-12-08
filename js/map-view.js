@@ -3,6 +3,7 @@ import { E, S, st } from "./state.js";
 import { centroide, casco, gerarLotePadronizado } from "./geometry.js";
 import { gerarIndicadoresMock, gerarMoradores, atribuirFichas, abrirMoradores } from "./health-mock.js";
 import { desenharNumeracaoCasas } from "./numbering.js";
+import { construirCamadaRuas, desenharNomesRuas } from "./streets.js";
 import { carregarAjustesIniciais, atualizarBotoesHistorico } from "./storage.js";
 import { aoClicarCasaModoEdicao, aoMousedownCasaModoEdicao, atualizarUIEdicao } from "./editor.js";
 
@@ -15,6 +16,20 @@ export function initMap() {
         maxBoundsViscosity: 0.6,
     }).setView([-2.46, -54.7625], 15);
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(S.map);
+
+    const ruasPane = S.map.createPane("ruasPane");
+    ruasPane.style.zIndex = "390";
+
+    const ruasHitPane = S.map.createPane("ruasHitPane");
+    ruasHitPane.style.zIndex = "405";
+
+    const ruasLabelsPane = S.map.createPane("ruasLabelsPane");
+    ruasLabelsPane.style.zIndex = "445";
+    ruasLabelsPane.style.pointerEvents = "none";
+    const canvasRuasEl = $("canvasRuas");
+    if (canvasRuasEl) {
+        ruasLabelsPane.appendChild(canvasRuasEl);
+    }
 
     const numeracaoPane = S.map.createPane("numeracaoPane");
     numeracaoPane.style.zIndex = "450";
@@ -82,6 +97,13 @@ export function trocarBase(v) {
     if (S.camadaBase) S.map.removeLayer(S.camadaBase);
     S.camadaBase = BASES[v]().addTo(S.map);
     S.camadaBase.bringToBack();
+    if (S.cRuas) {
+        S.map.removeLayer(S.cRuas);
+        S.cRuas = construirCamadaRuas();
+        sincronizarCamadas();
+    } else if (typeof desenharNomesRuas === "function") {
+        desenharNomesRuas();
+    }
 }
 
 const cor = (i, l, c) =>
@@ -507,6 +529,7 @@ window.limparIndicadores = function () {
 export function desenhar() {
     [
         S.cCasas,
+        S.cRuas,
         S.cPontos,
         S.cOutros,
         S.cContorno,
@@ -664,9 +687,12 @@ export function desenhar() {
         ),
     );
 
+    S.cRuas = construirCamadaRuas();
+
     sincronizarCamadas();
     desenharDestaqueCasa();
     if (typeof desenharNumeracaoCasas === "function") desenharNumeracaoCasas();
+    if (typeof desenharNomesRuas === "function") desenharNomesRuas();
 }
 
 // Contorno que marca qual casa está sendo consultada no momento. Não muda a
@@ -714,6 +740,7 @@ export function sincronizarCamadas() {
     if (ckAud) E.mostrarAuditadas = ckAud.checked;
     const p = [
         [S.cCasas, "ckCasas"],
+        [S.cRuas, "ckRuas"],
         [S.cPontos, "ckPontos"],
         [S.cOutros, "ckOutros"],
         [S.cContorno, "ckContorno"],
@@ -728,6 +755,9 @@ export function sincronizarCamadas() {
     pintar();
     if (typeof desenharNumeracaoCasas === "function") {
         desenharNumeracaoCasas();
+    }
+    if (typeof desenharNomesRuas === "function") {
+        desenharNomesRuas();
     }
     if (
         S.cCasas &&

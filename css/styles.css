@@ -1352,6 +1352,40 @@ button {
     cursor: grabbing;
 }
 
+.alca-canto-icone {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: #ffffff;
+    border: 2px solid #00d2ff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    cursor: nwse-resize;
+    user-select: none;
+    transition: transform 0.1s ease, background 0.1s ease;
+}
+
+.alca-canto-icone:hover {
+    transform: scale(1.25);
+    background: #00d2ff;
+}
+
+.alca-canto-icone:active {
+    cursor: grabbing;
+    background: #00d2ff;
+}
+
+.leaflet-ruasPane-pane,
+.leaflet-ruasPane-pane *,
+.leaflet-ruasHitPane-pane,
+.leaflet-ruasHitPane-pane * {
+    pointer-events: none !important;
+}
+
+body.modo-edicao-ativo .leaflet-ruasHitPane-pane path.leaflet-interactive {
+    pointer-events: auto !important;
+    cursor: move;
+}
+
 .barra-flutuante-selecao .btn-micro {
     padding: 1px 4px;
     font-size: 11px;

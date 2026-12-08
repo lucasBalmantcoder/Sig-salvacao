@@ -1,4 +1,4 @@
-const CACHE_NAME = "sig-salvacao-v1.5.3";
+const CACHE_NAME = "sig-salvacao-v1.6.0";
 const ASSETS_CORE = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const ASSETS_CORE = [
   "./js/csv-importer.js",
   "./js/residents-table.js",
   "./js/numbering.js",
+  "./js/streets.js",
   "./js/spacing.js",
   "./js/storage.js",
   "./js/map-view.js",
