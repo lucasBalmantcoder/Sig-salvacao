@@ -25,6 +25,7 @@ export const E = {
     ajustes: {},
     ruasAjustes: {},
     ruaSelecionadaId: null,
+    ultimoArquivoImportado: "",
     alteracoesSalvas: true,
 };
 

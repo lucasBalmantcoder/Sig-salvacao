@@ -398,7 +398,24 @@ export function converterGeoJsonParaSnapshot(geojson) {
     return { ajustes, grupos };
 }
 
-export function importarDadosArquivo(json, nomeArquivo = "") {
+export function atualizarUIUltimoImportado(nome) {
+    const val = String(nome || "").trim();
+    E.ultimoArquivoImportado = val;
+    const box = $("infoUltimoImportado");
+    const lbl = $("nomeUltimoImportado");
+    if (box && lbl) {
+        lbl.textContent = val || "—";
+        box.style.display = val ? "block" : "none";
+    }
+    const fBox = $("footerUltimoImportado");
+    const fLbl = $("footerNomeImportado");
+    if (fBox && fLbl) {
+        fLbl.textContent = val || "—";
+        fBox.style.display = val ? "block" : "none";
+    }
+}
+
+export async function importarDadosArquivo(json, nomeArquivo = "") {
     let snapshot = null;
     if (json && json.type === "FeatureCollection" && Array.isArray(json.features)) {
         snapshot = converterGeoJsonParaSnapshot(json);
@@ -415,18 +432,21 @@ export function importarDadosArquivo(json, nomeArquivo = "") {
     salvarSnapshotHistorico();
     aplicarSnapshot(snapshot);
     marcarSalvo(false);
-    if (nomeArquivo) {
+    const nomeFinal = nomeArquivo || (json && json.ultimo_arquivo_importado) || E.ultimoArquivoImportado || "";
+    if (nomeFinal) {
+        atualizarUIUltimoImportado(nomeFinal);
         try {
-            localStorage.setItem(LAST_IMPORT_NAME_KEY, nomeArquivo);
+            localStorage.setItem(LAST_IMPORT_NAME_KEY, nomeFinal);
         } catch (e) {}
     }
-    salvarLocalStorage();
+    await salvarLocalStorage();
     const qtd = Object.keys(snapshot.ajustes || {}).length;
-    st(`Arquivo <b>${nomeArquivo || "importado"}</b> carregado e salvo na memória (${qtd} casas ajustadas).`);
+    const qtdRuas = Object.keys(snapshot.ruasAjustes || {}).length;
+    st(`Arquivo <b>${nomeFinal || "importado"}</b> registrado e salvo na memória (${qtd} casas, ${qtdRuas} ruas).`);
     return true;
 }
 
-export function salvarLocalStorage() {
+export async function salvarLocalStorage() {
     const payload = {
         versao: 1,
         data_modificacao: new Date().toISOString(),
@@ -437,19 +457,23 @@ export function salvarLocalStorage() {
             espacamento_lotes_m: PADRAO_ESPACAMENTO_M,
             intervalo_fileiras_m: PADRAO_INTERVALO_FILEIRAS_M,
         },
+        ultimo_arquivo_importado: E.ultimoArquivoImportado || "",
         total_ajustadas: Object.keys(E.ajustes).length,
         grupos: E.grupos,
         ajustes: E.ajustes,
         ruasAjustes: E.ruasAjustes || {},
     };
-    idbSet(LOCAL_STORAGE_KEY, payload);
+    const idbOk = await idbSet(LOCAL_STORAGE_KEY, payload);
     try {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {
         // Se exceder o limite de 5 MB do localStorage, remove entrada antiga para evitar conflito com IndexedDB
         try { localStorage.removeItem(LOCAL_STORAGE_KEY); } catch (_) {}
-        console.warn("localStorage cheio; ajustes mantidos via IndexedDB.");
+        if (!idbOk) {
+            console.warn("Falha ao salvar ajustes no localStorage e IndexedDB.");
+        }
     }
+    return idbOk;
 }
 
 export function marcarSalvo(isSalvo) {
@@ -489,6 +513,7 @@ export async function salvarArquivoAjustes() {
             espacamento_lotes_m: PADRAO_ESPACAMENTO_M,
             intervalo_fileiras_m: PADRAO_INTERVALO_FILEIRAS_M,
         },
+        ultimo_arquivo_importado: E.ultimoArquivoImportado || "casas_ajustadas.json",
         total_ajustadas: Object.keys(E.ajustes).length,
         grupos: E.grupos,
         ajustes: E.ajustes,
@@ -595,15 +620,29 @@ export async function carregarAjustesIniciais() {
 
             if (escolhido && (Object.keys(escolhido.ajustes || {}).length > 0 || Object.keys(escolhido.ruasAjustes || {}).length > 0 || (escolhido.grupos || []).length > 0)) {
                 aplicarSnapshot(escolhido);
-                let nomeImp = "";
-                try {
-                    nomeImp = localStorage.getItem(LAST_IMPORT_NAME_KEY) || "";
-                } catch (e) {}
+                let nomeImp = escolhido.ultimo_arquivo_importado || "";
+                if (!nomeImp) {
+                    try {
+                        nomeImp = localStorage.getItem(LAST_IMPORT_NAME_KEY) || "";
+                    } catch (e) {}
+                }
+                if (nomeImp) {
+                    atualizarUIUltimoImportado(nomeImp);
+                }
                 const infoOrigem = nomeImp ? ` (último importado: <b>${nomeImp}</b>)` : "";
-                st(`Padrão ajustado carregado: <b>${Object.keys(escolhido.ajustes || {}).length}</b> casas com ajustes${infoOrigem}.`);
+                st(`Padrão ajustado carregado: <b>${Object.keys(escolhido.ajustes || {}).length}</b> casas e <b>${Object.keys(escolhido.ruasAjustes || {}).length}</b> vias${infoOrigem}.`);
             }
         })
         .catch(() => {
-            if (localData) aplicarSnapshot(localData);
+            if (localData) {
+                aplicarSnapshot(localData);
+                let nomeImp = localData.ultimo_arquivo_importado || "";
+                if (!nomeImp) {
+                    try {
+                        nomeImp = localStorage.getItem(LAST_IMPORT_NAME_KEY) || "";
+                    } catch (e) {}
+                }
+                if (nomeImp) atualizarUIUltimoImportado(nomeImp);
+            }
         });
 }

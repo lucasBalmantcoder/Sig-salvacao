@@ -172,10 +172,10 @@ $("inputImportar").addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
         try {
             const json = JSON.parse(evt.target.result);
-            if (!importarDadosArquivo(json, file.name)) {
+            if (!(await importarDadosArquivo(json, file.name))) {
                 alert("Arquivo inválido. Selecione um JSON de ajustes ou GeoJSON (FeatureCollection) válido.");
             }
         } catch (err) {
