@@ -513,7 +513,7 @@ export async function salvarArquivoAjustes() {
             espacamento_lotes_m: PADRAO_ESPACAMENTO_M,
             intervalo_fileiras_m: PADRAO_INTERVALO_FILEIRAS_M,
         },
-        ultimo_arquivo_importado: E.ultimoArquivoImportado || "casas_ajustadas.json",
+        ultimo_arquivo_importado: E.ultimoArquivoImportado || "casas_ajustadas_com_ruas.json",
         total_ajustadas: Object.keys(E.ajustes).length,
         grupos: E.grupos,
         ajustes: E.ajustes,
@@ -525,7 +525,7 @@ export async function salvarArquivoAjustes() {
     if (window.showSaveFilePicker) {
         try {
             const handle = await window.showSaveFilePicker({
-                suggestedName: "casas_ajustadas.json",
+                suggestedName: "casas_ajustadas_com_ruas.json",
                 types: [
                     {
                         description: "Arquivo JSON de Ajustes",
@@ -537,7 +537,7 @@ export async function salvarArquivoAjustes() {
             await writable.write(jsonStr);
             await writable.close();
             gravou = true;
-            st("Arquivo <b>casas_ajustadas.json</b> gravado com sucesso no disco!");
+            st("Arquivo <b>casas_ajustadas_com_ruas.json</b> gravado com sucesso no disco!");
         } catch (err) {
             if (err.name === "AbortError") return;
             console.warn("showSaveFilePicker falhou, usando download:", err);
@@ -545,8 +545,8 @@ export async function salvarArquivoAjustes() {
     }
 
     if (!gravou) {
-        baixarArquivo(jsonStr, "casas_ajustadas.json", "application/json");
-        st("Arquivo <b>casas_ajustadas.json</b> baixado. Coloque-o na pasta <b>dados/</b> do repositório para versionar no Git.");
+        baixarArquivo(jsonStr, "casas_ajustadas_com_ruas.json", "application/json");
+        st("Arquivo <b>casas_ajustadas_com_ruas.json</b> baixado. Coloque-o na pasta <b>dados/</b> do repositório para versionar no Git.");
     }
     marcarSalvo(true);
 }
@@ -606,7 +606,7 @@ export async function carregarAjustesIniciais() {
         if (tIdb >= tLoc) localData = idbData;
     }
 
-    fetch("dados/casas_ajustadas.json")
+    fetch("dados/casas_ajustadas_com_ruas.json")
         .then((r) => (r.ok ? r.json() : null))
         .then((servidorData) => {
             let escolhido = servidorData;
@@ -625,6 +625,9 @@ export async function carregarAjustesIniciais() {
                     try {
                         nomeImp = localStorage.getItem(LAST_IMPORT_NAME_KEY) || "";
                     } catch (e) {}
+                }
+                if (!nomeImp && escolhido === servidorData) {
+                    nomeImp = "casas_ajustadas_com_ruas.json";
                 }
                 if (nomeImp) {
                     atualizarUIUltimoImportado(nomeImp);

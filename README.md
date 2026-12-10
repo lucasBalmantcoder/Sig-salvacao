@@ -2,7 +2,7 @@
 
 Aplicação web de Sistema de Informação Geográfica (SIG) voltada para a Atenção Primária à Saúde (UBS) do bairro **Residencial Salvação** (Santarém/PA), construída sobre a base **CNEFE/IBGE 2022** (**3.124** domicílios, **91** quarteirões, **191** faces e **201** outros usos).
 
-Versão atual: **v1.6.0** (veja o histórico completo em [CHANGELOG.md](CHANGELOG.md)).
+Versão atual: **v1.6.1** (veja o histórico completo em [CHANGELOG.md](CHANGELOG.md)).
 
 ---
 

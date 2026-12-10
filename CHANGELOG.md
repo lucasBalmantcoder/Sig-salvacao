@@ -5,6 +5,11 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.6.1] - 2026-12-10
+
+### Alterado
+- **Padrão de carregamento inicial:** `carregarAjustesIniciais()` e `salvarArquivoAjustes()` passaram a utilizar `dados/casas_ajustadas_com_ruas.json` como arquivo padrão de ajustes de domicílios e vias (`js/storage.js`, `index.html`).
+
 ## [1.6.0] - 2026-12-08
 
 ### Adicionado
