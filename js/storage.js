@@ -73,6 +73,7 @@ function criarFeatureNovoPoligono(id, ajust) {
     const coords = JSON.parse(JSON.stringify(ajust.coords));
     const larg = Number(ajust.largura_m) || PADRAO_LARGURA_M;
     const prof = Number(ajust.profundidade_m) || PADRAO_PROFUNDIDADE_M;
+    const cLL = centroide(coords);
     const props = {
         id,
         tipo: "domicilio",
@@ -87,9 +88,16 @@ function criarFeatureNovoPoligono(id, ajust) {
         quadra: "NOVA",
         setor: "NOVO",
         face: 1,
+        ordem_na_face: 1,
+        casas_na_face: 1,
+        especie: "1",
+        lat_original: Number(cLL[1].toFixed(7)),
+        lng_original: Number(cLL[0].toFixed(7)),
+        _qi: -1,
+        _qn: "Q-NOVO",
         _anelUni: JSON.parse(JSON.stringify(coords)),
         _anelUniBase: JSON.parse(JSON.stringify(coords)),
-        _c: centroide(coords),
+        _c: cLL,
         _indicadoresReal: [],
         _moradoresReal: [],
         _moradoresCache: [],
@@ -132,7 +140,9 @@ export function aplicarSnapshot(snapshot) {
 
     // Recria polígonos criados manualmente presentes no snapshot mas ausentes em E.casas (ex: refazer/carregar)
     for (const [id, ajust] of Object.entries(E.ajustes)) {
-        if (ajust && ajust.novo_poligono && Array.isArray(ajust.coords) && !S.mapaCasasPorId.has(id)) {
+        const ehNovo = Boolean(ajust && (ajust.novo_poligono || String(id).startsWith("NOVO-")));
+        if (ehNovo && Array.isArray(ajust.coords) && !S.mapaCasasPorId.has(id)) {
+            ajust.novo_poligono = true;
             const novaFeat = criarFeatureNovoPoligono(id, ajust);
             E.casas.push(novaFeat);
             S.mapaCasasPorId.set(id, novaFeat);
@@ -611,7 +621,8 @@ export async function carregarAjustesIniciais() {
                 );
             }
         })
-        .catch(async () => {
+        .catch(async (err) => {
+            console.error("Erro em carregarAjustesIniciais:", err);
             let localData = null;
             try {
                 const raw = localStorage.getItem(LOCAL_STORAGE_KEY);

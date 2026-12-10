@@ -807,17 +807,19 @@ export function aplicarPosicao() {
 /* ============ Popups ============ */
 export function popupCasa(p) {
     const q = E.quadras[p._qi];
+    const latTxt = typeof p.lat_original === "number" ? p.lat_original.toFixed(6) : (p._c ? p._c[1].toFixed(6) : "—");
+    const lngTxt = typeof p.lng_original === "number" ? p.lng_original.toFixed(6) : (p._c ? p._c[0].toFixed(6) : "—");
     return `<div class="pop">
-    <h3>${p.rua}${p.numero ? ", " + p.numero : ""}</h3>
+    <h3>${p.rua || "Domicílio"}${p.numero ? ", " + p.numero : ""}</h3>
     <div class="sub">Domicílio ${p.especie === "2" ? "coletivo" : "particular"} · CEP ${p.cep ? formatarCep(p.cep) : "—"}</div>
     <dl>
-      <dt>Quarteirão</dt><dd>${p._qn} <span style="color:var(--ink-3)">(${q.casas.length} casas)</span></dd>
-      <dt>Face</dt><dd>${p.face} de ${q.faces.size}</dd>
-      <dt>Ordem na face</dt><dd>${p.ordem_na_face} / ${p.casas_na_face}</dd>
+      <dt>Quarteirão</dt><dd>${p._qn || "—"} ${q ? `<span style="color:var(--ink-3)">(${q.casas.length} casas)</span>` : ""}</dd>
+      <dt>Face</dt><dd>${p.face || "—"}${q ? ` de ${q.faces.size}` : ""}</dd>
+      <dt>Ordem na face</dt><dd>${p.ordem_na_face || "—"} / ${p.casas_na_face || "—"}</dd>
       <dt>Lote aprox.</dt><dd>${E.posicao === "uniforme" ? p.largura_uniforme_m : p.largura_m} × ${p.profundidade_m} m</dd>
-      <dt>Setor IBGE</dt><dd>…${String(p.setor).slice(-5)}</dd>
-      <dt>Quadra IBGE</dt><dd>${p.quadra}</dd>
-      <dt>Coordenada</dt><dd>${p.lat_original.toFixed(6)}, ${p.lng_original.toFixed(6)}</dd>
+      <dt>Setor IBGE</dt><dd>…${String(p.setor || "").slice(-5) || "—"}</dd>
+      <dt>Quadra IBGE</dt><dd>${p.quadra || "—"}</dd>
+      <dt>Coordenada</dt><dd>${latTxt}, ${lngTxt}</dd>
     </dl>
     ${(p.auditar || (E.ajustes && E.ajustes[p.id] && E.ajustes[p.id].auditar)) ? `<div class="sub" style="margin-top:var(--space-2);margin-bottom:0;color:#ef4444;font-weight:700">🚩 Marcado para Auditar (caso especial)</div>` : ""}
     ${(p.indicadores_mock || []).length ? `<div class="sub" style="margin-top:var(--space-3);margin-bottom:0">${E.dadosReaisAtivos ? "Indicadores (CSV)" : "Indicadores (fictício)"}: ${p.indicadores_mock.map((i) => obterInfoIndicador(i).nome).join(", ")}</div>` : ""}
