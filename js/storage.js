@@ -1,7 +1,5 @@
 import {
     $,
-    APP_VERSION,
-    CHAVE_LS,
     PADRAO_LARGURA_M,
     PADRAO_PROFUNDIDADE_M,
     PADRAO_ESPACAMENTO_M,
@@ -12,7 +10,7 @@ import { centroide } from "./geometry.js";
 import { desenharNumeracaoCasas } from "./numbering.js";
 import { sincronizarCamadasRuasComAjustes } from "./streets.js";
 import { invalidarSnapshotEspacamento, cancelarPreviewQuarteirao } from "./spacing.js";
-import { obterIdGrupo, obterGrupo, desagrupar, atualizarOverlayEdicao, atualizarUIEdicao } from "./editor.js";
+import { obterGrupo, desagrupar, atualizarOverlayEdicao, atualizarUIEdicao } from "./editor.js";
 import { pintar } from "./map-view.js";
 
 

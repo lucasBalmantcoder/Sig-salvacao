@@ -4,8 +4,8 @@ import { centroide, casco, gerarLotePadronizado } from "./geometry.js";
 import { gerarIndicadoresMock, gerarMoradores, atribuirFichas, abrirMoradores } from "./health-mock.js";
 import { desenharNumeracaoCasas } from "./numbering.js";
 import { construirCamadaRuas, desenharNomesRuas } from "./streets.js";
-import { carregarAjustesIniciais, atualizarBotoesHistorico } from "./storage.js";
-import { aoClicarCasaModoEdicao, aoMousedownCasaModoEdicao, atualizarUIEdicao } from "./editor.js";
+import { carregarAjustesIniciais } from "./storage.js";
+import { aoClicarCasaModoEdicao, aoMousedownCasaModoEdicao } from "./editor.js";
 
 export function initMap() {
     S.map = L.map("map", {

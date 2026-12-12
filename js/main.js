@@ -1,5 +1,5 @@
 import { $, APP_VERSION } from "./config.js";
-import { E, S, st } from "./state.js";
+import { E, S } from "./state.js";
 import { initModalMoradores } from "./health-mock.js";
 import { initCsvImporter } from "./csv-importer.js";
 import { initPaginaPlanilha } from "./residents-table.js";
@@ -11,12 +11,8 @@ import {
     cancelarPreviewQuarteirao,
 } from "./spacing.js";
 import {
-    salvarSnapshotHistorico,
     desfazer,
     refazer,
-    aplicarSnapshot,
-    marcarSalvo,
-    salvarLocalStorage,
     salvarArquivoAjustes,
     exportarGeoJsonAjustado,
     importarDadosArquivo,

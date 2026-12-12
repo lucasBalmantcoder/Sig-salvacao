@@ -5,6 +5,17 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.6.2] - 2026-12-11
+
+### Adicionado
+- **Backup do arquivo padrão:** cópia de segurança `dados/backup/casas_ajustadas_com_ruas_backup.json`.
+- **Regra de versionamento:** criado `.agents/rules/versionamento.md` (`trigger: model_decision`) para automatizar SemVer, `CHANGELOG.md`, Conventional Commits, tags anotadas e push.
+
+### Removido
+- **Limpeza de `dados/`:** removidos os arquivos intermediários não utilizados (`casas_ajustadas.geojson`, `casas_ajustadas_final_auditado.json`, `casas_ajustadas_rotacao_0.json`, `casas_salvacao_final.geojson`, `casa_ajustadas_corrigido.json` e `cnefe_residencial_salvacao_2022.geojson`), mantendo apenas `dados/casas_ajustadas_com_ruas.json` e `dados/casas_salvacao.geojson`.
+- **Limpeza da raiz:** removidos `contornos_bairro.geojson`, `detectar_gaps.py`, `diagnosticar_gaps.py`, `extrair_pontos.py` e `gaps_salvacao.geojson`.
+- **Code review JS:** removidos 14 imports não utilizados em `js/editor.js`, `js/health-mock.js`, `js/main.js`, `js/map-view.js`, `js/numbering.js` e `js/storage.js`.
+
 ## [1.6.1] - 2026-12-10
 
 ### Alterado

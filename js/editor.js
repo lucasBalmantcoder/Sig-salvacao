@@ -7,7 +7,7 @@ import {
     aplicarTranslacaoMetros,
     aplicarRotacaoMetros,
 } from "./geometry.js";
-import { desenharNumeracaoCasas, ocultarNumeracaoCanvas, alternarNumeracaoCasas } from "./numbering.js";
+import { desenharNumeracaoCasas, alternarNumeracaoCasas } from "./numbering.js";
 import { desenharNomesRuas } from "./streets.js";
 import {
     invalidarSnapshotEspacamento,
@@ -33,7 +33,7 @@ import {
     marcarSalvo,
     restaurarSelecionadas,
 } from "./storage.js";
-import { pintar, desenhar, aplicarPosicao, atualizarResumoTerritorio } from "./map-view.js";
+import { pintar, aplicarPosicao, atualizarResumoTerritorio } from "./map-view.js";
 
 // ============ Grupos e Quarteirões ============
 export function obterGrupo(id) {

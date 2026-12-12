@@ -1,4 +1,4 @@
-import { $, TODOS_INDICADORES, NOMES_INDICADORES, PROB_INDICADOR } from "./config.js";
+import { $, TODOS_INDICADORES, PROB_INDICADOR } from "./config.js";
 
 export function hash01(s) {
     let h = 2166136261;
