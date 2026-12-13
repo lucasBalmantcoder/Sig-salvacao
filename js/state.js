@@ -46,6 +46,7 @@ export const S = {
     cSelecaoOverlay: null,
     cPreviewOverlay: null,
     mapaCasasPorId: new Map(),
+    mapaCasasExcluidas: new Map(),
     mapaCamadasCasas: new Map(),
     mapaRuasPorId: new Map(),
     undoStack: [],

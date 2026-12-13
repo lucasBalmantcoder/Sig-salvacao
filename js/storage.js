@@ -120,12 +120,18 @@ export function aplicarSnapshot(snapshot) {
     E.grupos = JSON.parse(JSON.stringify(snapshot.grupos || []));
     E.selecionadas = new Set(snapshot.selecionadas || []);
 
-    // Remove polígonos criados manualmente que não existem mais neste snapshot (ex: desfazer criação)
+    // Remove polígonos criados manualmente ausentes neste snapshot ou polígonos marcados como excluídos
     const idsRemover = new Set();
     for (const f of E.casas) {
         const id = f.properties.id;
-        if (f.properties.novo_poligono && !(E.ajustes[id] && E.ajustes[id].novo_poligono)) {
+        const ehNovo = Boolean(f.properties.novo_poligono || String(id).startsWith("NOVO-"));
+        const removidoNovo = ehNovo && !(E.ajustes[id] && (E.ajustes[id].novo_poligono || String(id).startsWith("NOVO-")));
+        const excluido = Boolean(E.ajustes[id] && E.ajustes[id].excluido);
+        if (removidoNovo || excluido) {
             idsRemover.add(id);
+            if (!ehNovo && excluido && S.mapaCasasExcluidas) {
+                S.mapaCasasExcluidas.set(id, f);
+            }
             S.mapaCasasPorId.delete(id);
             const layer = S.mapaCamadasCasas.get(id);
             if (layer && S.cCasas) S.cCasas.removeLayer(layer);
@@ -136,10 +142,22 @@ export function aplicarSnapshot(snapshot) {
         E.casas = E.casas.filter((f) => !idsRemover.has(f.properties.id));
     }
 
+    // Restaura polígonos base excluídos anteriormente se não estiverem mais marcados como excluídos (ex: desfazer exclusão)
+    if (S.mapaCasasExcluidas && S.mapaCasasExcluidas.size > 0) {
+        for (const [id, feat] of Array.from(S.mapaCasasExcluidas.entries())) {
+            if (!(E.ajustes[id] && E.ajustes[id].excluido) && !S.mapaCasasPorId.has(id)) {
+                E.casas.push(feat);
+                S.mapaCasasPorId.set(id, feat);
+                if (S.cCasas) S.cCasas.addData(feat);
+                S.mapaCasasExcluidas.delete(id);
+            }
+        }
+    }
+
     // Recria polígonos criados manualmente presentes no snapshot mas ausentes em E.casas (ex: refazer/carregar)
     for (const [id, ajust] of Object.entries(E.ajustes)) {
         const ehNovo = Boolean(ajust && (ajust.novo_poligono || String(id).startsWith("NOVO-")));
-        if (ehNovo && Array.isArray(ajust.coords) && !S.mapaCasasPorId.has(id)) {
+        if (ehNovo && !ajust.excluido && Array.isArray(ajust.coords) && !S.mapaCasasPorId.has(id)) {
             ajust.novo_poligono = true;
             const novaFeat = criarFeatureNovoPoligono(id, ajust);
             E.casas.push(novaFeat);

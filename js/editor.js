@@ -896,6 +896,7 @@ export function atualizarOverlayEdicao() {
             <button class="btn" id="btnFlutuanteRotM15" title="Girar -15°">-15°</button>
             <button class="btn" id="btnFlutuanteRotP15" title="Girar +15°">+15°</button>
             <button class="btn" id="btnFlutuanteRestaurar" title="Restaurar ao padrão original">↺</button>
+            <button class="btn" id="btnFlutuanteExcluir" title="Excluir polígono(s) selecionado(s) (Delete)" style="color:#ef4444">🗑️</button>
         `;
 
         const bAg = $("btnFlutuanteAgrupar");
@@ -993,7 +994,60 @@ export function atualizarOverlayEdicao() {
         if (bP15) bP15.onclick = (e) => { e.stopPropagation(); rotacionarCasasSelecionadas(15); };
         const bRes = $("btnFlutuanteRestaurar");
         if (bRes) bRes.onclick = (e) => { e.stopPropagation(); restaurarSelecionadas(); };
+        const bDel = $("btnFlutuanteExcluir");
+        if (bDel) bDel.onclick = (e) => { e.stopPropagation(); excluirPoligonosSelecionados(); };
     }
+}
+
+export function excluirPoligonosSelecionados() {
+    if (!E.selecionadas.size) return;
+    const qtd = E.selecionadas.size;
+    const msg =
+        qtd === 1
+            ? "Excluir o polígono selecionado? Você pode desfazer com Ctrl+Z."
+            : `Excluir os ${qtd} polígonos selecionados? Você pode desfazer com Ctrl+Z.`;
+    if (!confirm(msg)) return;
+
+    invalidarSnapshotEspacamento();
+    salvarSnapshotHistorico();
+
+    const idsRemovidos = new Set(E.selecionadas);
+    E.grupos = (E.grupos || [])
+        .map((g) => ({
+            id: g.id || ("grp-" + (g.casas ? g.casas[0] : "")),
+            tipo: g.tipo || "grupo",
+            casas: (g.casas || g).filter((id) => !idsRemovidos.has(id)),
+        }))
+        .filter((g) => g.casas.length >= 2);
+
+    for (const id of idsRemovidos) {
+        const f = S.mapaCasasPorId.get(id);
+        const ehNovo = Boolean((f && f.properties.novo_poligono) || String(id).startsWith("NOVO-"));
+        const layer = S.mapaCamadasCasas.get(id);
+        if (layer && S.cCasas) S.cCasas.removeLayer(layer);
+        S.mapaCamadasCasas.delete(id);
+        S.mapaCasasPorId.delete(id);
+        if (ehNovo) {
+            delete E.ajustes[id];
+        } else {
+            if (f && S.mapaCasasExcluidas) S.mapaCasasExcluidas.set(id, f);
+            E.ajustes[id] = { ...(E.ajustes[id] || {}), excluido: true };
+        }
+    }
+
+    E.casas = E.casas.filter((f) => !idsRemovidos.has(f.properties.id));
+    E.selecionadas.clear();
+
+    const totalStr = E.casas.length.toLocaleString("pt-BR");
+    if ($("kpiCasas")) $("kpiCasas").textContent = totalStr;
+    if ($("sumCasas")) $("sumCasas").textContent = totalStr;
+
+    marcarSalvo(false);
+    salvarLocalStorage();
+    atualizarSelecao();
+    atualizarResumoTerritorio();
+    desenharNumeracaoCasas();
+    st(`🗑️ <b>${qtd}</b> polígono(s) excluído(s). Pressione <b>Ctrl+Z</b> se desejar desfazer.`);
 }
 
 export function atualizarSelecao() {
@@ -1306,6 +1360,10 @@ export function abrirMenuContexto(e) {
             <span>🚩</span>
             <span>${todasAuditadas ? "Remover marcação Auditar" : "Auditar (caso especial)"}</span>
         </button>
+        <button class="item-menu-contexto" id="itemMenuExcluirPoligono" ${!podeAuditar ? "disabled" : ""} style="${podeAuditar ? 'color:#ef4444' : ''}" title="${!podeAuditar ? 'Selecione ao menos 1 polígono' : 'Exclui o(s) polígono(s) selecionado(s) (atalho: Delete)'}">
+            <span>🗑️</span>
+            <span>${E.selecionadas.size > 1 ? `Excluir polígonos (${E.selecionadas.size})` : "Excluir polígono"}</span>
+        </button>
         <div class="divisor-menu-contexto"></div>
         <button class="item-menu-contexto" id="itemMenuNivelar" ${!podeAcaoSel ? "disabled" : ""} title="${!podeAcaoSel ? 'Selecione ao menos 2 casas' : 'Gira a seleção como um bloco até a fileira ficar horizontal'}">
             <span>📐</span>
@@ -1370,6 +1428,15 @@ export function abrirMenuContexto(e) {
             ev.stopPropagation();
             fecharMenuContexto();
             alternarAuditarSelecionadas();
+        };
+    }
+
+    const btnExcluirPoly = $("itemMenuExcluirPoligono");
+    if (btnExcluirPoly && podeAuditar) {
+        btnExcluirPoly.onclick = (ev) => {
+            ev.stopPropagation();
+            fecharMenuContexto();
+            excluirPoligonosSelecionados();
         };
     }
 
@@ -1994,6 +2061,11 @@ window.addEventListener("mouseup", (e) => {
                 document.body.classList.add("cursor-pan-global");
             }
             e.preventDefault();
+        }
+        if (e.key === "Delete" && E.modoEdicao && E.selecionadas.size > 0 && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+            e.preventDefault();
+            excluirPoligonosSelecionados();
+            return;
         }
         if (e.key === "Escape") {
             fecharMenuContexto();

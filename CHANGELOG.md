@@ -5,6 +5,12 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.7.0] - 2026-12-13
+
+### Adicionado
+- **Exclusão de polígonos no Modo de Edição:** função `excluirPoligonosSelecionados()` acessível pelo menu de contexto (`#itemMenuExcluirPoligono`), barra flutuante de seleção (`#btnFlutuanteExcluir`) e tecla `Delete`, com confirmação, suporte a Desfazer/Refazer (`S.mapaCasasExcluidas` / `excluido: true`) e atualização dos contadores (`js/editor.js`, `js/storage.js`, `js/state.js`).
+- **Documentação de metodologia:** criado `METODOLOGIA.md` com a seção 3 (coleta, requisitos, arquitetura, validação e LGPD) estruturada para artigo científico.
+
 ## [1.6.2] - 2026-12-11
 
 ### Adicionado
