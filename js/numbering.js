@@ -27,7 +27,7 @@ export function obterVerticesPoligonoRenderizado(f) {
             return ring.slice(0, n);
         }
     }
-    const anel = (E.posicao === "uniforme" && f.properties._anelUni) ? f.properties._anelUni : f.geometry.coordinates[0];
+    const anel = f.properties._anelUni || f.geometry.coordinates[0];
     if (!anel || anel.length < 3) return null;
     const n = (anel.length > 3 && anel[0][0] === anel[anel.length - 1][0] && anel[0][1] === anel[anel.length - 1][1])
         ? anel.length - 1
@@ -213,7 +213,6 @@ window.verificarNumeracao = function () {
         versao: APP_VERSION,
         zoom: S.map.getZoom(),
         modo: E.modoEdicao ? "Edição" : "Visualização",
-        posicao: E.posicao,
         totalVisiveis,
         desviosMaior1Px,
         maxDesvioPx: Number(maxDesvio.toFixed(4)),

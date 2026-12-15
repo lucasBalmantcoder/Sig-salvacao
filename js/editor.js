@@ -33,7 +33,7 @@ import {
     marcarSalvo,
     restaurarSelecionadas,
 } from "./storage.js";
-import { pintar, aplicarPosicao, atualizarResumoTerritorio } from "./map-view.js";
+import { pintar, atualizarResumoTerritorio } from "./map-view.js";
 
 // ============ Grupos e Quarteirões ============
 export function obterGrupo(id) {
@@ -176,14 +176,12 @@ export function rotacionarCasasSelecionadas(graus) {
         const anelAtual = f.properties._anelUni;
         const novoAnel = aplicarRotacaoMetros(anelAtual, centroM, rad);
         f.properties._anelUni = novoAnel;
-        if (E.posicao === "uniforme") {
-            f.geometry.coordinates = [novoAnel];
-            f.properties._c = centroide(novoAnel);
-            const layer = S.mapaCamadasCasas.get(id);
-            if (layer) {
-                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
-                layer.redraw();
-            }
+        f.geometry.coordinates = [novoAnel];
+        f.properties._c = centroide(novoAnel);
+        const layer = S.mapaCamadasCasas.get(id);
+        if (layer) {
+            layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+            layer.redraw();
         }
         const prevRot = (E.ajustes[id] && E.ajustes[id].rot_deg) || 0;
         E.ajustes[id] = montarAjusteCasa(id, f, {
@@ -289,14 +287,12 @@ export function executarAjusteBaseadoEm(refFeat) {
         const novoAnel = aplicarTranslacaoMetros(f.properties._anelUni, dx, 0);
         const cLL = centroide(novoAnel);
         f.properties._anelUni = novoAnel;
-        if (E.posicao === "uniforme") {
-            f.geometry.coordinates = [novoAnel];
-            f.properties._c = cLL;
-            const layer = S.mapaCamadasCasas.get(id);
-            if (layer) {
-                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
-                layer.redraw();
-            }
+        f.geometry.coordinates = [novoAnel];
+        f.properties._c = cLL;
+        const layer = S.mapaCamadasCasas.get(id);
+        if (layer) {
+            layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+            layer.redraw();
         }
         E.ajustes[id] = montarAjusteCasa(id, f);
     }
@@ -1106,16 +1102,7 @@ export function alternarModoApp(modo) {
     if (grpEd) grpEd.style.display = isEdit ? "flex" : "none";
 
     if (isEdit) {
-        if (E.posicao !== "uniforme") {
-            E.posicao = "uniforme";
-            [...$("segPos").children].forEach((x) =>
-                x.setAttribute("aria-pressed", String(x.dataset.v === "uniforme")),
-            );
-            aplicarPosicao();
-            st("<b>Modo Edição ativado.</b> Ajustes permitidos apenas na geometria 'Lotes iguais' (tamanho padronizado).");
-        } else {
-            st("<b>Modo Edição ativado.</b> Selecione casas para mover, agrupar ou rotacionar.");
-        }
+        st("<b>Modo Edição ativado.</b> Selecione casas para mover, agrupar ou rotacionar.");
         if (E.ferramentaEdicao === "selecionar") {
             S.map.dragging.disable();
         }
@@ -1211,14 +1198,12 @@ export function redimensionarPoligonosSelecionados(larguraM, profundidadeM, salv
         f.properties.largura_m = larg;
         f.properties.largura_uniforme_m = larg;
         f.properties.profundidade_m = prof;
-        if (E.posicao === "uniforme") {
-            f.geometry.coordinates = [novoAnel];
-            f.properties._c = cLL;
-            const layer = S.mapaCamadasCasas.get(id);
-            if (layer) {
-                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
-                layer.redraw();
-            }
+        f.geometry.coordinates = [novoAnel];
+        f.properties._c = cLL;
+        const layer = S.mapaCamadasCasas.get(id);
+        if (layer) {
+            layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+            layer.redraw();
         }
         if (!E.ajustes[id]) {
             E.ajustes[id] = {
@@ -1666,14 +1651,12 @@ window.addEventListener("mousemove", (e) => {
         feat.properties.largura_m = Number(larg.toFixed(2));
         feat.properties.largura_uniforme_m = Number(larg.toFixed(2));
         feat.properties.profundidade_m = Number(prof.toFixed(2));
-        if (E.posicao === "uniforme") {
-            feat.geometry.coordinates = [novoAnel];
-            feat.properties._c = cLL;
-            const layer = S.mapaCamadasCasas.get(feat.properties.id);
-            if (layer) {
-                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
-                layer.redraw();
-            }
+        feat.geometry.coordinates = [novoAnel];
+        feat.properties._c = cLL;
+        const layer = S.mapaCamadasCasas.get(feat.properties.id);
+        if (layer) {
+            layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+            layer.redraw();
         }
 
         const barraPoly = $("barraCriarPoligono");

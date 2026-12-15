@@ -483,14 +483,12 @@ export function aplicarEspacamentoDeterministo(eixo, novoEspacamentoM) {
 
             const f = it.f;
             f.properties._anelUni = novoAnel;
-            if (E.posicao === "uniforme") {
-                f.geometry.coordinates = [novoAnel];
-                f.properties._c = centroide(novoAnel);
-                const layer = S.mapaCamadasCasas.get(it.id);
-                if (layer) {
-                    layer.setLatLngs(novoAnel.map((pt) => [pt[1], pt[0]]));
-                    layer.redraw();
-                }
+            f.geometry.coordinates = [novoAnel];
+            f.properties._c = centroide(novoAnel);
+            const layer = S.mapaCamadasCasas.get(it.id);
+            if (layer) {
+                layer.setLatLngs(novoAnel.map((pt) => [pt[1], pt[0]]));
+                layer.redraw();
             }
             const cLL = centroide(novoAnel);
             E.ajustes[it.id] = {
@@ -660,14 +658,12 @@ export function confirmarPreviewAcao() {
         const item = S.mapaCasasPorId.get(id);
         if (item) {
             item.properties._anelUni = ajust.coords;
-            if (E.posicao === "uniforme") {
-                item.geometry.coordinates = [ajust.coords];
-                item.properties._c = [ajust.lng, ajust.lat];
-                const layer = S.mapaCamadasCasas.get(id);
-                if (layer) {
-                    layer.setLatLngs(ajust.coords.map((c) => [c[1], c[0]]));
-                    layer.redraw();
-                }
+            item.geometry.coordinates = [ajust.coords];
+            item.properties._c = [ajust.lng, ajust.lat];
+            const layer = S.mapaCamadasCasas.get(id);
+            if (layer) {
+                layer.setLatLngs(ajust.coords.map((c) => [c[1], c[0]]));
+                layer.redraw();
             }
         }
         E.ajustes[id] = {
@@ -771,14 +767,12 @@ export function padronizarFileirasHorizontais() {
             const id = item.id;
             const cLL = centroide(novoAnel);
             f.properties._anelUni = novoAnel;
-            if (E.posicao === "uniforme") {
-                f.geometry.coordinates = [novoAnel];
-                f.properties._c = cLL;
-                const layer = S.mapaCamadasCasas.get(id);
-                if (layer) {
-                    layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
-                    layer.redraw();
-                }
+            f.geometry.coordinates = [novoAnel];
+            f.properties._c = cLL;
+            const layer = S.mapaCamadasCasas.get(id);
+            if (layer) {
+                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+                layer.redraw();
             }
             E.ajustes[id] = {
                 lng: Number(cLL[0].toFixed(7)),
@@ -899,14 +893,12 @@ export function aplicarEspacamentoHorizontalUniversal(espacamentoM) {
             const id = item.id;
             const cLL = centroide(novoAnel);
             f.properties._anelUni = novoAnel;
-            if (E.posicao === "uniforme") {
-                f.geometry.coordinates = [novoAnel];
-                f.properties._c = cLL;
-                const layer = S.mapaCamadasCasas.get(id);
-                if (layer) {
-                    layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
-                    layer.redraw();
-                }
+            f.geometry.coordinates = [novoAnel];
+            f.properties._c = cLL;
+            const layer = S.mapaCamadasCasas.get(id);
+            if (layer) {
+                layer.setLatLngs(novoAnel.map((c) => [c[1], c[0]]));
+                layer.redraw();
             }
             E.ajustes[id] = {
                 lng: Number(cLL[0].toFixed(7)),

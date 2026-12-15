@@ -5,6 +5,14 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.7.1] - 2026-12-14
+
+### Removido
+- **Alternância de posição dos domicílios:** removido o controle "Posição dos domicílios" (**Coordenada real** / **Lotes iguais**) da barra lateral (`index.html`, `js/main.js`, `js/state.js`, `js/map-view.js`), mantendo apenas a visualização padrão em lotes padronizados.
+
+### Alterado
+- **Simplificação dos módulos de mapa e edição:** removidas as verificações condicionais de `E.posicao` em `js/editor.js`, `js/map-view.js`, `js/numbering.js`, `js/spacing.js`, `js/storage.js` e `js/streets.js`.
+
 ## [1.7.0] - 2026-12-13
 
 ### Adicionado

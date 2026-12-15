@@ -771,39 +771,6 @@ export function pintar() {
     if (S.cCasas) S.cCasas.setStyle(estilo);
 }
 
-// Troca a geometria entre a coordenada real e os lotes iguais, sem recarregar os dados.
-export function aplicarPosicao() {
-    const uni = E.posicao === "uniforme";
-    for (const f of E.casas) {
-        const anel = uni
-            ? f.properties._anelUni
-            : f.properties._anelRealOrig;
-        f.geometry.coordinates = [anel];
-        f.properties._c = centroide(anel);
-    }
-    $("notaPos").innerHTML = uni
-        ? "Cada face dividida em lotes de largura igual, no tamanho e alinhamento padronizados."
-        : "Cada casa no ponto exato levantado pelo IBGE (apenas para leitura e referência).";
-    const selec = E.selec;
-    E.quadras.forEach((q) => {
-        q.contorno = casco(
-            q.casas.flatMap((f) =>
-                f.geometry.coordinates[0].slice(0, -1),
-            ),
-        );
-    });
-    desenhar();
-    if (selec !== null) {
-        E.selec = null;
-        selecionar(selec);
-    }
-    st(
-        uni
-            ? `Visão <b>lotes iguais</b> — as ${E.casas.length.toLocaleString("pt-BR")} casas exibidas com tamanho e espaçamento padronizados.`
-            : `Visão <b>coordenada real</b> — ${E.casas.length.toLocaleString("pt-BR")} casas no ponto original do CNEFE/IBGE (apenas leitura).`,
-    );
-}
-
 /* ============ Popups ============ */
 export function popupCasa(p) {
     const q = E.quadras[p._qi];
@@ -816,20 +783,14 @@ export function popupCasa(p) {
       <dt>Quarteirão</dt><dd>${p._qn || "—"} ${q ? `<span style="color:var(--ink-3)">(${q.casas.length} casas)</span>` : ""}</dd>
       <dt>Face</dt><dd>${p.face || "—"}${q ? ` de ${q.faces.size}` : ""}</dd>
       <dt>Ordem na face</dt><dd>${p.ordem_na_face || "—"} / ${p.casas_na_face || "—"}</dd>
-      <dt>Lote aprox.</dt><dd>${E.posicao === "uniforme" ? p.largura_uniforme_m : p.largura_m} × ${p.profundidade_m} m</dd>
+      <dt>Lote aprox.</dt><dd>${p.largura_uniforme_m} × ${p.profundidade_m} m</dd>
       <dt>Setor IBGE</dt><dd>…${String(p.setor || "").slice(-5) || "—"}</dd>
       <dt>Quadra IBGE</dt><dd>${p.quadra || "—"}</dd>
       <dt>Coordenada</dt><dd>${latTxt}, ${lngTxt}</dd>
     </dl>
     ${(p.auditar || (E.ajustes && E.ajustes[p.id] && E.ajustes[p.id].auditar)) ? `<div class="sub" style="margin-top:var(--space-2);margin-bottom:0;color:#ef4444;font-weight:700">🚩 Marcado para Auditar (caso especial)</div>` : ""}
     ${(p.indicadores_mock || []).length ? `<div class="sub" style="margin-top:var(--space-3);margin-bottom:0">${E.dadosReaisAtivos ? "Indicadores (CSV)" : "Indicadores (fictício)"}: ${p.indicadores_mock.map((i) => obterInfoIndicador(i).nome).join(", ")}</div>` : ""}
-    <span class="tag">${
-        E.posicao === "uniforme"
-            ? "Desenho em lotes iguais ao longo da face"
-            : p.coord_ajustada
-              ? "Posição ajustada na face (coordenada repetida no cadastro)"
-              : "Posição conforme coordenada do CNEFE"
-    }</span>
+    <span class="tag">Desenho em lotes iguais ao longo da face</span>
     <button class="btn btn-ver-moradores" id="btnVerMoradores" type="button">
       👪 Ver moradores (${(p._moradoresCache || []).length})
     </button>

@@ -27,7 +27,7 @@ function mediana(arr) {
 }
 
 function obterCentroideAtual(f) {
-    if (E.posicao === "uniforme" && f.properties._anelUni) {
+    if (f.properties._anelUni) {
         return centroide(f.properties._anelUni);
     }
     if (f.geometry && Array.isArray(f.geometry.coordinates) && f.geometry.coordinates[0]) {

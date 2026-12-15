@@ -6,7 +6,6 @@ export const E = {
     quadras: [],
     ruas: [],
     criterio: "verde",
-    posicao: "uniforme",
     selec: null,
     opac: 0.8,
     dados: null,

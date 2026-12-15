@@ -184,14 +184,12 @@ export function aplicarSnapshot(snapshot) {
         } else {
             f.properties._anelUni = JSON.parse(JSON.stringify(f.properties._anelUniBase));
         }
-        if (E.posicao === "uniforme") {
-            f.geometry.coordinates = [f.properties._anelUni];
-            f.properties._c = centroide(f.properties._anelUni);
-            const layer = S.mapaCamadasCasas.get(id);
-            if (layer) {
-                layer.setLatLngs(f.properties._anelUni.map((c) => [c[1], c[0]]));
-                layer.redraw();
-            }
+        f.geometry.coordinates = [f.properties._anelUni];
+        f.properties._c = centroide(f.properties._anelUni);
+        const layer = S.mapaCamadasCasas.get(id);
+        if (layer) {
+            layer.setLatLngs(f.properties._anelUni.map((c) => [c[1], c[0]]));
+            layer.redraw();
         }
     }
     const totalStr = E.casas.length.toLocaleString("pt-BR");
@@ -218,14 +216,12 @@ export function restaurarSelecionadas() {
         const f = S.mapaCasasPorId.get(id);
         if (f) {
             f.properties._anelUni = JSON.parse(JSON.stringify(f.properties._anelUniBase));
-            if (E.posicao === "uniforme") {
-                f.geometry.coordinates = [f.properties._anelUni];
-                f.properties._c = centroide(f.properties._anelUni);
-                const layer = S.mapaCamadasCasas.get(id);
-                if (layer) {
-                    layer.setLatLngs(f.properties._anelUni.map((c) => [c[1], c[0]]));
-                    layer.redraw();
-                }
+            f.geometry.coordinates = [f.properties._anelUni];
+            f.properties._c = centroide(f.properties._anelUni);
+            const layer = S.mapaCamadasCasas.get(id);
+            if (layer) {
+                layer.setLatLngs(f.properties._anelUni.map((c) => [c[1], c[0]]));
+                layer.redraw();
             }
         }
     }
@@ -259,14 +255,12 @@ export function restaurarQuarteiraoSelecionado() {
         const f = S.mapaCasasPorId.get(id);
         if (f) {
             f.properties._anelUni = JSON.parse(JSON.stringify(f.properties._anelUniBase));
-            if (E.posicao === "uniforme") {
-                f.geometry.coordinates = [f.properties._anelUni];
-                f.properties._c = centroide(f.properties._anelUni);
-                const layer = S.mapaCamadasCasas.get(id);
-                if (layer) {
-                    layer.setLatLngs(f.properties._anelUni.map((c) => [c[1], c[0]]));
-                    layer.redraw();
-                }
+            f.geometry.coordinates = [f.properties._anelUni];
+            f.properties._c = centroide(f.properties._anelUni);
+            const layer = S.mapaCamadasCasas.get(id);
+            if (layer) {
+                layer.setLatLngs(f.properties._anelUni.map((c) => [c[1], c[0]]));
+                layer.redraw();
             }
         }
     }
@@ -288,14 +282,12 @@ export function restaurarTodas() {
     E.grupos = [];
     for (const f of E.casas) {
         f.properties._anelUni = JSON.parse(JSON.stringify(f.properties._anelUniBase));
-        if (E.posicao === "uniforme") {
-            f.geometry.coordinates = [f.properties._anelUni];
-            f.properties._c = centroide(f.properties._anelUni);
-            const layer = S.mapaCamadasCasas.get(f.properties.id);
-            if (layer) {
-                layer.setLatLngs(f.properties._anelUni.map((c) => [c[1], c[0]]));
-                layer.redraw();
-            }
+        f.geometry.coordinates = [f.properties._anelUni];
+        f.properties._c = centroide(f.properties._anelUni);
+        const layer = S.mapaCamadasCasas.get(f.properties.id);
+        if (layer) {
+            layer.setLatLngs(f.properties._anelUni.map((c) => [c[1], c[0]]));
+            layer.redraw();
         }
     }
     E.selecionadas.clear();

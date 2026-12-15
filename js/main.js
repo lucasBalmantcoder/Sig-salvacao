@@ -27,7 +27,6 @@ import {
     pintar,
     desenharLegenda,
     desenhar,
-    aplicarPosicao,
     sincronizarCamadas,
     carregar,
     initBusca,
@@ -106,17 +105,6 @@ segmento("segCor", (v) => {
     pintar();
     desenharLegenda();
     if (S.cContorno) desenhar();
-});
-segmento("segPos", (v) => {
-    if (E.modoEdicao && v === "real") {
-        alert("A visualização 'Coordenada real' é apenas para leitura e referência do IBGE e não pode ser editada. Desative o Modo Edição para visualizá-la.");
-        [...$("segPos").children].forEach((x) =>
-            x.setAttribute("aria-pressed", String(x.dataset.v === "uniforme")),
-        );
-        return;
-    }
-    E.posicao = v;
-    aplicarPosicao();
 });
 [
     "ckCasas",
