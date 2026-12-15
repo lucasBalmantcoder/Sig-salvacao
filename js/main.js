@@ -187,14 +187,29 @@ $("btnRestaurarTodas").addEventListener("click", () => {
     restaurarTodas();
 });
 
+const mqMobile = window.matchMedia("(max-width: 760px)");
+const ehMobile = () => mqMobile.matches;
+
+function atualizarTamanhoMapa() {
+    setTimeout(() => {
+        if (S.map) S.map.invalidateSize();
+        if (typeof desenharNumeracaoCasas === "function") {
+            desenharNumeracaoCasas();
+        }
+        if (typeof desenharNomesRuas === "function") {
+            desenharNomesRuas();
+        }
+    }, 50);
+}
+
 const btnTogglePainel = $("btnTogglePainel");
-function alternarPainelLateral() {
+function definirPainelLateral(recolhido) {
     const corpo = document.querySelector(".corpo");
     if (!corpo) return;
-    const estaRecolhido = corpo.classList.toggle("painel-recolhido");
+    corpo.classList.toggle("painel-recolhido", recolhido);
     if (btnTogglePainel) {
-        btnTogglePainel.setAttribute("aria-expanded", String(!estaRecolhido));
-        const texto = estaRecolhido
+        btnTogglePainel.setAttribute("aria-expanded", String(!recolhido));
+        const texto = recolhido
             ? "Expandir painel lateral"
             : "Recolher painel lateral";
         btnTogglePainel.setAttribute("title", texto);
@@ -202,39 +217,87 @@ function alternarPainelLateral() {
     }
     const seta = $("icoPainelSeta");
     if (seta) {
-        seta.setAttribute("points", estaRecolhido ? "9 18 15 12 9 6" : "15 18 9 12 15 6");
+        seta.setAttribute("points", recolhido ? "9 18 15 12 9 6" : "15 18 9 12 15 6");
     }
-    setTimeout(() => {
-        if (S.map) S.map.invalidateSize();
-        if (typeof desenharNumeracaoCasas === "function") {
-            desenharNumeracaoCasas();
-        }
-    }, 50);
+    atualizarTamanhoMapa();
+}
+function alternarPainelLateral() {
+    const corpo = document.querySelector(".corpo");
+    if (!corpo) return;
+    definirPainelLateral(!corpo.classList.contains("painel-recolhido"));
 }
 if (btnTogglePainel) {
     btnTogglePainel.addEventListener("click", alternarPainelLateral);
 }
 
+const btnFecharPainel = $("btnFecharPainel");
+if (btnFecharPainel) {
+    btnFecharPainel.addEventListener("click", () => definirPainelLateral(true));
+}
+
+const sidebarBackdrop = $("sidebarBackdrop");
+if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener("click", () => definirPainelLateral(true));
+}
+
+const painelLateral = $("painelLateral");
+if (painelLateral) {
+    painelLateral.addEventListener("click", (e) => {
+        if (!ehMobile()) return;
+        if (e.target.closest(".btn-indicador, .btn-limpar-filtro")) {
+            definirPainelLateral(true);
+        }
+    });
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && ehMobile()) {
+        const corpo = document.querySelector(".corpo");
+        if (corpo && !corpo.classList.contains("painel-recolhido")) {
+            definirPainelLateral(true);
+        }
+    }
+});
+
 const btnToggleResumo = $("btnToggleResumo");
+function definirResumo(recolhido) {
+    const ws = document.querySelector(".map-workspace");
+    if (!ws) return;
+    ws.classList.toggle("resumo-recolhido", recolhido);
+    if (btnToggleResumo) {
+        btnToggleResumo.setAttribute("aria-expanded", String(!recolhido));
+        const texto = recolhido ? "Expandir painel de resumo" : "Recolher painel de resumo";
+        btnToggleResumo.setAttribute("title", texto);
+        btnToggleResumo.setAttribute("aria-label", texto);
+    }
+    const seta = $("icoResumoSeta");
+    if (seta) {
+        seta.setAttribute("points", recolhido ? "6 9 12 15 18 9" : "18 15 12 9 6 15");
+    }
+    atualizarTamanhoMapa();
+}
 if (btnToggleResumo) {
     btnToggleResumo.addEventListener("click", () => {
         const ws = document.querySelector(".map-workspace");
         if (!ws) return;
-        const estaRecolhido = ws.classList.toggle("resumo-recolhido");
-        btnToggleResumo.setAttribute("aria-expanded", String(!estaRecolhido));
-        const texto = estaRecolhido ? "Expandir painel de resumo" : "Recolher painel de resumo";
-        btnToggleResumo.setAttribute("title", texto);
-        btnToggleResumo.setAttribute("aria-label", texto);
-        const seta = $("icoResumoSeta");
-        if (seta) {
-            seta.setAttribute("points", estaRecolhido ? "6 9 12 15 18 9" : "18 15 12 9 6 15");
+        definirResumo(!ws.classList.contains("resumo-recolhido"));
+    });
+}
+
+// Em telas móveis, inicia com o painel lateral e o resumo recolhidos
+// para liberar o mapa imediatamente sem sobreposição.
+if (ehMobile()) {
+    definirPainelLateral(true);
+    definirResumo(true);
+}
+if (typeof mqMobile.addEventListener === "function") {
+    mqMobile.addEventListener("change", (ev) => {
+        if (ev.matches) {
+            definirPainelLateral(true);
+            definirResumo(true);
+        } else {
+            atualizarTamanhoMapa();
         }
-        setTimeout(() => {
-            if (S.map) S.map.invalidateSize();
-            if (typeof desenharNumeracaoCasas === "function") {
-                desenharNumeracaoCasas();
-            }
-        }, 50);
     });
 }
 

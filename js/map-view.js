@@ -976,5 +976,6 @@ export function initBusca() {
             layer.openPopup();
         }
         res.style.display = "none";
+        inp.blur();
     });
 }

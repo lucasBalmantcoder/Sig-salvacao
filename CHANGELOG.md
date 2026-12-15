@@ -5,6 +5,13 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.7.2] - 2026-12-15
+
+### Corrigido
+- **Responsividade e sobreposição em dispositivos móveis (Android):** painel lateral (`#painelLateral`) e faixa de resumo (`.summary-strip`) agora iniciam recolhidos em telas `≤ 760px`, liberando o mapa imediatamente para interação (`js/main.js`, `css/styles.css`).
+- **Controles e hierarquia visual no celular:** adicionados botão de fechar (`#btnFecharPainel`) e fundo clicável (`#sidebarBackdrop`) para o painel lateral, alça lateral reposicionada fora da borda de gesto do Android quando recolhida, fechamento automático do painel ao escolher ou limpar indicadores, recolhimento do teclado ao selecionar resultado da busca e correção das sobreposições envolvendo `.btn-alca-resumo`, `.map-search`, `.map-zoom`, `.map-legend`, barra de escala e atribuição do Leaflet (`index.html`, `css/styles.css`, `js/main.js`, `js/map-view.js`).
+- **Layout móvel de modais, popups e planilha:** ajustados cabeçalho `.topbar`, altura de `.map-frame`, popups do Leaflet, modal de moradores, banners do Modo Edição e filtros da Planilha de Moradores em telas estreitas, além de contraste dos pontos escuros de indicadores no tema escuro (`css/styles.css`).
+
 ## [1.7.1] - 2026-12-14
 
 ### Removido

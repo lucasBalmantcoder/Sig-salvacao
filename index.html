@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="light">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>
             SIG Salvação — Painel Territorial de Atenção Primária à Saúde
         </title>
@@ -50,7 +50,7 @@
                         <div class="brand-title-row">
                             <h1>SIG Salvação</h1>
                             <span class="versao-app version" id="appVersao"
-                                >v1.7.1</span
+                                >v1.7.2</span
                             >
                         </div>
                         <p>Residencial Salvação <span>· Santarém / PA</span></p>
@@ -179,6 +179,15 @@
                             </svg>
                             <strong>Painel do território</strong>
                         </div>
+                        <button
+                            type="button"
+                            class="btn-icone-sm btn-fechar-painel"
+                            id="btnFecharPainel"
+                            aria-label="Fechar painel do território"
+                            title="Fechar painel"
+                        >
+                            ✕
+                        </button>
                     </div>
 
                     <div class="sidebar-scroll">
@@ -1083,6 +1092,12 @@
                         <span>Base territorial · CNEFE / IBGE 2022</span>
                     </div>
                 </aside>
+
+                <div
+                    class="sidebar-backdrop"
+                    id="sidebarBackdrop"
+                    aria-hidden="true"
+                ></div>
 
                 <main class="map-workspace mapa-wrap">
                     <button
